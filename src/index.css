@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: 14 17 22;
+    --surface: 23 27 33;
+    --raised: 33 39 47;
+    --line: 45 52 62;
+    --ink: 238 240 243;
+    --muted: 158 167 180;
+    --accent: 224 188 74;
+    --onaccent: 22 20 10;
+    --accenttext: 232 201 104;
+    --good: 88 190 132;
+    --bad: 240 124 111;
+    --c1: #bf9016;
+    --c2: #3e8fd6;
+    --c3: #d9604a;
+    /* Android injects --safe-area-inset-*; iOS and browsers use env(). */
+    --top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+    --bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: 240 242 245;
+    --surface: 255 255 255;
+    --raised: 233 236 240;
+    --line: 214 219 226;
+    --ink: 20 24 30;
+    --muted: 88 97 110;
+    --accent: 222 182 60;
+    --accenttext: 122 88 0;
+    --good: 22 121 72;
+    --bad: 164 38 28;
+    --c1: #b07f00;
+    --c2: #2f7cc4;
+    --c3: #c9503a;
+    color-scheme: light;
+  }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply min-h-screen bg-bg text-ink antialiased;
+    font-family: "Archivo Variable", system-ui, sans-serif;
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-accenttext; }
+  main:focus, dialog:focus { outline: none; }
+  input, select, textarea { font-size: 16px; }
+  input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+  input[type="number"] { appearance: textfield; }
+  button:disabled { @apply cursor-not-allowed opacity-50; }
+}
+
+@layer components {
+  .title { font-stretch: 116%; font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; }
+  .num { font-stretch: 78%; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .card { @apply rounded-card bg-surface p-4 sm:p-5; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 font-bold transition active:scale-[0.98]; }
+  .btn-primary { @apply btn bg-accent text-onaccent hover:brightness-105; }
+  .btn-soft { @apply btn bg-raised text-ink hover:brightness-110; }
+  .btn-bad { @apply btn bg-bad/15 text-bad hover:bg-bad/25; }
+  .icon-btn { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-raised hover:text-ink; }
+  .field { @apply min-h-[48px] w-full rounded-xl border border-line bg-bg px-3.5 text-ink placeholder:text-muted/70 focus:border-accenttext focus:outline-none; }
+  .chip { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-raised px-4 text-sm font-semibold text-muted transition; }
+  .chip[aria-pressed="true"], .chip[aria-selected="true"] { @apply bg-ink text-bg; }
+  .row { @apply flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-raised; }
+  .scroller { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+}
+
+dialog.sheet {
+  @apply m-0 mx-auto mt-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-surface p-0 text-ink;
+  max-height: 92dvh;
+  padding-bottom: var(--bottom);
+}
+dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
+@media (min-width: 640px) { dialog.sheet { @apply my-auto rounded-[28px]; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] { animation: rise 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .page-in { animation: fade 0.18s ease-out; } /* opacity only: a transform here would break sticky and fixed children */
+  .plate-in { animation: load-plate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(48px); opacity: 0; } }
+@keyframes load-plate { from { transform: translateX(var(--from)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
