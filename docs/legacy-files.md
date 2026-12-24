@@ -1,10 +1,10 @@
 # Legacy files and unused packages
 
-Nothing here has been deleted. Each file was found by following every import from `src/main.jsx`: none of these is reachable, so none is in the shipped app. Together they are 20.2 MB.
+The 87 files below were deleted on 24 December 2026. The packages and the files outside `src` are still here. Each file was found by following every import from `src/main.jsx`: none of these is reachable, so none is in the shipped app. Together they are 20.2 MB.
 
-Copies exist in `../Phase 2 - backup before upgrade`.
+To get one back: `git checkout 752d60e -- path/to/file`. The exception is `src/.idea/workspace.xml` (editor settings), which git ignored; it is in `../Phase 2 - backup before production phase`.
 
-## Files proposed for deletion (87)
+## Deleted files (87)
 
 | File | Size | Reason |
 |---|---|---|
@@ -98,7 +98,7 @@ Copies exist in `../Phase 2 - backup before upgrade`.
 
 Also unused, outside `src`: `food-db-stats.json`, `scripts/build-food-index.mjs`, `scripts/import-openfoodfacts.mjs` and `scripts/import-usda-foods.mjs` (they build the old food data), and the root copies of `favicon.ico`, `icon-512.png` and `icon-mark.svg` (the app uses the ones in `public/`). Keep `logo-full.svg` and `logo-full-dark.png` for store graphics.
 
-## Packages that can go once those files do
+## Packages that can go now
 
 `chart.js`, `react-chartjs-2`, `recharts`, `date-fns`, `react-icons`, `framer-motion`: only legacy files import them, if anything does. They are not in the shipped JavaScript.
 
@@ -107,7 +107,4 @@ Also unused, outside `src`: `food-db-stats.json`, `scripts/build-food-index.mjs`
     npm uninstall chart.js react-chartjs-2 recharts date-fns react-icons framer-motion @capacitor/browser
     npx cap sync
 
-## How to remove them safely
-
-1. Put the project in git first, so the deletion can be undone.
-2. Delete, then run `npm test`, `npm run build` and `npm run test:e2e`.
+After removing them, run `npm test`, `npm run build` and `npm run test:e2e`.

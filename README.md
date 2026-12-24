@@ -108,4 +108,4 @@ Rest alert with the screen locked, reminders, barcode scanning, the keyboard ove
 
 `src/data/foodLibrary.js` holds typical values for generic foods. Packaged products come from [Open Food Facts](https://world.openfoodfacts.org) by barcode (Open Database License, credited in the app).
 
-The JSON files in `src/data/foods` are **not used**. Their branded entries contain made-up nutrition values, so don't bring them back into a published app.
+The old JSON files in `src/data/foods` were removed because their branded entries had made-up nutrition values. They are still in git history and the backups; don't bring them back into a published app.
