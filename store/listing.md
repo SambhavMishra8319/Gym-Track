@@ -88,7 +88,7 @@ These only work once the web version is online.
 
 ## Note for the reviewers
 
-    You can review the whole app without an account: choose the guest option on the first screen. To check account features, sign up with any email address. Account deletion is in Settings > Account > Delete account. The camera is only used to scan food barcodes.
+    You can review the whole app without an account: tap "Try it without an account" on the first screen. To check account features, sign up with any email address. Account deletion is in Settings > Account > Delete account. The camera is only used to scan food barcodes.
 
 ## Privacy form answers
 

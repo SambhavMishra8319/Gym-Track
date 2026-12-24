@@ -58,11 +58,11 @@ Install once:
 
 1. [Android Studio](https://developer.android.com/studio). Its setup wizard installs the SDK and accepts the licences.
 2. In Android Studio, More Actions > SDK Manager: **SDK Platform 36**, and under SDK Tools **Build-Tools 36**, **Platform-Tools** and **Command-line Tools**.
-3. Use the **JDK 21** that comes with it. Java 27 is too new for this Gradle version. For the command line (PowerShell):
+3. **JDK 21**, installed separately: `winget install EclipseAdoptium.Temurin.21.JDK`. The project's Gradle 8.14 can't run on Java 25 or newer, and recent Android Studio versions come with Java 25. In Android Studio choose JDK 21 under Settings > Build, Execution, Deployment > Build Tools > Gradle. For the command line (PowerShell):
 
 ```powershell
 setx ANDROID_HOME "$env:LOCALAPPDATA\Android\Sdk"
-setx JAVA_HOME "C:\Program Files\Android\Android Studio\jbr"
+setx JAVA_HOME (Get-Item "C:\Program Files\Eclipse Adoptium\jdk-21*").FullName
 ```
 
 Then, in a new terminal:
