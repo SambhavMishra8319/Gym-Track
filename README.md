@@ -37,6 +37,7 @@ The browser tests only talk to the local emulator, never to your live project. F
 | `src/native.js` | Notifications, haptics, sharing, back button |
 | `firestore.rules` | Database security. Must be deployed, see below |
 | `docs/` | Audit report and the list of legacy files |
+| `store/` | Store listing text, privacy form answers and screenshots (`npm run store:shots` remakes them) |
 | `assets/` | Source images for app icons and splash screens |
 
 Weights are stored in kilograms whatever the display unit. Dates are local `YYYY-MM-DD` strings.
