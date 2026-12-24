@@ -1,6 +1,6 @@
 # Legacy files and unused packages
 
-The 87 files below were deleted on 24 December 2026. The packages and the files outside `src` are still here. Each file was found by following every import from `src/main.jsx`: none of these is reachable, so none is in the shipped app. Together they are 20.2 MB.
+The 87 files below were deleted on 24 December 2026. The files outside `src` listed further down are still here. Each file was found by following every import from `src/main.jsx`: none of these is reachable, so none is in the shipped app. Together they are 20.2 MB.
 
 To get one back: `git checkout 752d60e -- path/to/file`. The exception is `src/.idea/workspace.xml` (editor settings), which git ignored; it is in `../Phase 2 - backup before production phase`.
 
@@ -98,13 +98,6 @@ To get one back: `git checkout 752d60e -- path/to/file`. The exception is `src/.
 
 Also unused, outside `src`: `food-db-stats.json`, `scripts/build-food-index.mjs`, `scripts/import-openfoodfacts.mjs` and `scripts/import-usda-foods.mjs` (they build the old food data), and the root copies of `favicon.ico`, `icon-512.png` and `icon-mark.svg` (the app uses the ones in `public/`). Keep `logo-full.svg` and `logo-full-dark.png` for store graphics.
 
-## Packages that can go now
+## Removed packages
 
-`chart.js`, `react-chartjs-2`, `recharts`, `date-fns`, `react-icons`, `framer-motion`: only legacy files import them, if anything does. They are not in the shipped JavaScript.
-
-`@capacitor/browser`: nothing imports it, but it is compiled into the phone apps.
-
-    npm uninstall chart.js react-chartjs-2 recharts date-fns react-icons framer-motion @capacitor/browser
-    npx cap sync
-
-After removing them, run `npm test`, `npm run build` and `npm run test:e2e`.
+`chart.js`, `react-chartjs-2`, `recharts`, `date-fns`, `react-icons`, `framer-motion` and `@capacitor/browser` were uninstalled on 24 December 2026. Nothing imported them.
