@@ -234,7 +234,7 @@ function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
   const best = useMemo(() => bestOf(entry), [entry]);
   const next = ex.type === "strength" && !editing ? suggestNext(last, ex.target, unit) : null;
   const fields = FIELDS[ex.type];
-  const cols = { gridTemplateColumns: `36px minmax(0,1fr) repeat(${fields.length}, minmax(58px, 76px)) 48px` };
+  const cols = { "--fields": fields.length };
 
   // Hints, best first: what you entered above, last time's matching set, the plan's target.
   const hintsFor = (index) =>
@@ -261,7 +261,7 @@ function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
       </div>
 
       <div className="mt-3">
-        <div className="grid items-center gap-2 pb-1 text-center text-xs font-semibold text-muted" style={cols} aria-hidden>
+        <div className="set-grid pb-1 text-center text-xs font-semibold text-muted" style={cols} aria-hidden>
           <span>Set</span><span className="text-left">Last time</span>
           {fields.map((f) => <span key={f}>{labelOf(f, ex.type, unit)}</span>)}
           <span>Done</span>
@@ -270,12 +270,12 @@ function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
           const hints = hintsFor(i);
           const record = set.done && ex.type === "strength" ? recordKind({ ...set, weight: toKg(set.weight, unit) }, best) : null;
           return (
-            <div key={set.id} className={`-mx-1 grid items-center gap-2 rounded-xl px-1 py-1 transition-colors ${set.done ? "bg-accent/15" : ""}`} style={cols}>
+            <div key={set.id} className={`set-grid -mx-1 rounded-xl px-1 py-1 transition-colors ${set.done ? "bg-accent/15" : ""}`} style={cols}>
               <button className={`num h-12 rounded-xl text-center text-lg ${set.warmup ? "text-accenttext" : "text-muted"}`} aria-pressed={Boolean(set.warmup)} aria-label={`Warm-up, set ${i + 1}`}
                 onClick={() => patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, warmup: !s.warmup } : s)) }))}>
                 {record ? <Trophy size={18} className="mx-auto text-accenttext" role="img" aria-label={record === "weight" ? "Heaviest ever" : "Best estimated max"} /> : set.warmup ? "W" : i + 1}
               </button>
-              <span className="truncate text-sm text-muted">{last?.sets[i] ? formatSet(last.sets[i], ex.type, unit).replace(` ${unit} `, " ") : "–"}</span>
+              <span className="set-last truncate text-sm text-muted">{last?.sets[i] ? formatSet(last.sets[i], ex.type, unit).replace(` ${unit} `, " ") : "–"}</span>
               {fields.map((f) => (
                 <input key={f} inputMode="decimal" autoComplete="off" aria-label={`Set ${i + 1} ${labelOf(f, ex.type, unit)}`} placeholder={hints[f]} value={set[f]} maxLength={12}
                   onFocus={(e) => e.target.select()}

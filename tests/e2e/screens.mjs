@@ -5,13 +5,14 @@ import { APP, launch, open, seed, SHOTS, sleep } from "./helpers.mjs";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const PATHS = { home: "/", start: "/add", plans: "/templates", food: "/diet", training: "/progress", records: "/progress?tab=records", body: "/progress?tab=body", streaks: "/progress?tab=streaks", history: "/history", workout: "/history/legacy", exercise: "/exercises/Flat%20Bench%20Press", exercises: "/exercises", recovery: "/recovery", tools: "/tools", settings: "/settings", profile: "/profile", privacy: "/privacy", terms: "/terms", deletion: "/delete-account" };
-const VIEWS = { phone: { width: 390 }, small: { width: 320, height: 640 }, light: { width: 390, theme: "light" }, desktop: { width: 1280, height: 860 } };
+const VIEWS = { phone: { width: 390 }, small: { width: 320, height: 640 }, compact: { width: 360, height: 740 }, light: { width: 390, theme: "light" }, desktop: { width: 1280, height: 860 } };
 
 const inspect = () => {
   const main = [...document.querySelectorAll("dialog[open]")].pop() || document.body;
   const seen = (e) => e.offsetParent !== null && getComputedStyle(e).visibility !== "hidden" && !e.classList.contains("sr-only");
   return {
     overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+    cut: [...main.querySelectorAll(".set-last")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => `${e.innerText} (${e.clientWidth} of ${e.scrollWidth}px)`),
     // 44 px tall, or a link inside a sentence, which guidelines exempt.
     small: [...main.querySelectorAll("button,a[href],select,input:not(.sr-only):not([type=range]),summary")].filter((e) => seen(e) && e.getBoundingClientRect().height < 43.5 && getComputedStyle(e).display !== "inline").map((e) => `${Math.round(e.getBoundingClientRect().height)}px ${(e.getAttribute("aria-label") || e.innerText || e.type).slice(0, 40)}`),
   };
@@ -21,6 +22,7 @@ export default async function run() {
   const check = async (p, name, view) => {
     const r = await p.evaluate(inspect);
     if (r.overflow) bad.push(`${name}: ${r.overflow}px wider than the screen`);
+    for (const s of new Set(r.cut)) bad.push(`${name}: "Last time" cut off: ${s}`);
     if (view !== "desktop") for (const s of new Set(r.small)) bad.push(`${name}: small target ${s}`);
     if (view !== "small") {
       await p.evaluate(axe);
