@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { BookOpen, Calculator, ClipboardList, Dumbbell, History, Home, LineChart, Moon, Play, Settings, Utensils } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
 import { APP } from "../config/app";
+import { setSection } from "../lib/look";
 import { Avatar } from "../components/Avatar";
 import { RestBar } from "../components/RestBar";
 
@@ -22,12 +23,13 @@ const MORE = [
 ];
 
 const SideLink = ({ item: [to, Icon, text] }) => (
-  <NavLink to={to} end={to === "/"} className={({ isActive }) => `flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold transition ${isActive ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}>
+  <NavLink to={to} end={to === "/"} className={({ isActive }) => `flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold transition ${isActive ? "bg-accent text-onaccent" : "text-muted hover:text-ink"}`}>
     <Icon size={20} aria-hidden /> {text}
   </NavLink>
 );
+// The tab bar is a barbell: the section you are in is the plate that's loaded on it.
 const TabLink = ({ item: [to, Icon, text] }) => (
-  <NavLink to={to} end={to === "/"} className={({ isActive }) => `flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? "text-accenttext" : "text-muted"}`}>
+  <NavLink to={to} end={to === "/"} className={({ isActive }) => `relative mx-0.5 flex h-[60px] flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-transform duration-200 active:scale-95 ${isActive ? "-translate-y-3 bg-accent text-onaccent" : "text-muted"}`}>
     <Icon size={22} aria-hidden /> {text}
   </NavLink>
 );
@@ -40,15 +42,19 @@ export default function MainLayout({ children }) {
   const training = pathname === "/add";
   const focusMode = training && draft; // no tab bar while lifting: fewer mis-taps, more room
 
+  useLayoutEffect(() => {
+    setSection(pathname);
+    return () => setSection("");
+  }, [pathname]);
   useEffect(() => {
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
 
   return (
-    <div className="lg:pl-60">
+    <div className="overflow-x-clip lg:pl-60">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-onaccent">Skip to content</a>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-1 border-r border-line p-4 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-10 hidden w-60 flex-col gap-1 border-r border-line bg-bg p-4 lg:flex">
         <Link to="/" className="mb-5 flex items-center gap-3 px-2 pt-2">
           <img src="/icon-mark.svg" alt="" className="h-9 w-9" />
           <span className="title text-xl">{APP.name}</span>
@@ -67,7 +73,7 @@ export default function MainLayout({ children }) {
       </main>
 
       {!training && (draft || rest) && (
-        <div className="fixed inset-x-0 z-30 px-3 lg:bottom-4 lg:left-60" style={{ bottom: "calc(var(--bottom) + 72px)" }}>
+        <div className="fixed inset-x-0 z-30 px-3 lg:bottom-4 lg:left-60" style={{ bottom: "calc(var(--bottom) + 82px)" }}>
           <Link to="/add" className="mx-auto flex min-h-[52px] max-w-lg items-center gap-3 rounded-2xl bg-accent px-4 font-bold text-onaccent shadow-xl">
             <Dumbbell size={20} aria-hidden />
             <span className="truncate">{draft?.name || "Workout"} in progress</span>
@@ -78,11 +84,13 @@ export default function MainLayout({ children }) {
       <RestBar />
 
       {!focusMode && (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface lg:hidden" style={{ paddingBottom: "var(--bottom)" }}>
-          <div className="mx-auto grid max-w-md grid-cols-5 items-center">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 bg-surface lg:hidden" style={{ paddingBottom: "var(--bottom)" }}>
+          <span className="absolute inset-x-0 -top-1.5 h-1.5 bg-[#98a2b0]" aria-hidden />
+          <div className="mx-auto grid h-[70px] max-w-md grid-cols-5 items-center px-2">
             {NAV.slice(0, 2).map((item) => <TabLink key={item[0]} item={item} />)}
-            <Link to="/add" aria-label={draft ? "Resume workout" : "Start workout"} className="mx-auto flex h-12 w-14 items-center justify-center rounded-2xl bg-accent text-onaccent active:scale-95">
-              <Play size={22} fill="currentColor" aria-hidden />
+            <Link to="/add" aria-label={draft ? "Resume workout" : "Start workout"} className="relative mx-auto flex h-[60px] w-[60px] -translate-y-3 items-center justify-center rounded-full bg-ink text-bg transition active:scale-90">
+              <span className="absolute inset-1.5 rounded-full border-2 border-bg/30" aria-hidden />
+              <Play size={24} fill="currentColor" className="ml-0.5" aria-hidden />
             </Link>
             {NAV.slice(2).map((item) => <TabLink key={item[0]} item={item} />)}
           </div>

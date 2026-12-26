@@ -20,7 +20,7 @@ export default function Exercises() {
       <div className="space-y-3">
         <SearchBox label="Search exercises" placeholder="Bench, dumbbell, biceps…" value={query} onChange={setQuery} />
         <GroupChips value={group} onChange={setGroup} groups={MUSCLE_GROUPS.filter((g) => exercises.some((e) => e.muscleGroup === g))} />
-        <ul className="card grid !p-2 md:grid-cols-2">
+        <ul className="list grid gap-x-10 md:grid-cols-2">
           {results.map((e) => {
             const best = bestOf(history.get(e.name));
             return (

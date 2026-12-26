@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { PlateFace } from "./Barbell";
 
 /* ---------- Toasts and confirmations ---------- */
 const FeedbackContext = createContext(null);
@@ -70,7 +71,7 @@ export function Sheet({ title, onClose, children }) {
     >
       <div className="p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id={id} className="title text-xl">{title}</h2>
+          <h2 id={id} className="title text-2xl">{title}</h2>
           <button className="icon-btn -mr-2" onClick={onClose} aria-label="Close"><X size={22} /></button>
         </div>
         {children}
@@ -80,17 +81,31 @@ export function Sheet({ title, onClose, children }) {
 }
 
 /* ---------- Small pieces ---------- */
-export function PageHeader({ title, sub, back, children }) {
+/** `plate` floods the header with the section colour and rolls in a plate of that weight. */
+export function PageHeader({ title, sub, back, plate, action, children }) {
   const navigate = useNavigate();
+  if (plate) {
+    return (
+      <header className="flood flood-top mb-6 pb-7">
+        <FloodBackground plate={plate} />
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <h1 className="display">{title}</h1>
+          {action}
+        </div>
+        {sub && <p className="mt-3 max-w-[26ch] text-lg font-semibold leading-snug sm:max-w-none">{sub}</p>}
+        {children}
+      </header>
+    );
+  }
   return (
     <header className="mb-5 flex items-start gap-2">
       {back && (
-        <button className="icon-btn -ml-2 -mt-1.5" aria-label="Back" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(back, { replace: true }))}>
+        <button className="icon-btn -ml-2 -mt-1" aria-label="Back" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(back, { replace: true }))}>
           <ArrowLeft size={22} />
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="title break-words text-[28px] sm:text-4xl">{title}</h1>
+        <h1 className="title break-words text-[32px] sm:text-5xl">{title}</h1>
         {sub && <p className="mt-1.5 text-muted">{sub}</p>}
       </div>
       {children}
@@ -98,11 +113,15 @@ export function PageHeader({ title, sub, back, children }) {
   );
 }
 
+export const FloodBackground = ({ plate }) => (
+  <div className="flood-bg flood-in" aria-hidden>{plate && <div className="plate-face"><PlateFace kg={plate} /></div>}</div>
+);
+
 export function Section({ title, action, children, className = "" }) {
   return (
-    <section className={`mt-7 ${className}`}>
+    <section className={`mt-9 ${className}`}>
       <div className="mb-3 flex min-h-[32px] items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">{title}</h2>
+        <h2 className="title text-xl">{title}</h2>
         {action}
       </div>
       {children}
@@ -120,15 +139,30 @@ export const Empty = ({ icon: Icon, title, body, children }) => (
 );
 
 export const Stat = ({ label, value, unit, note }) => (
-  <div className="card !p-4">
-    <p className="text-sm text-muted">{label}</p>
-    <p className="num mt-1 text-3xl leading-none">
+  <div className="min-w-0 border-t-[3px] border-ink pt-2.5">
+    <p className="num text-[40px] leading-none">
       {value}
-      {unit && <span className="ml-1 text-base text-muted">{unit}</span>}
+      {unit && <span className="ml-1 text-lg text-muted">{unit}</span>}
     </p>
-    {note && <p className="mt-1.5 text-xs text-muted">{note}</p>}
+    <p className="mt-1.5 text-sm font-semibold leading-tight">{label}</p>
+    {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
   </div>
 );
+
+/** A tile that fills from the bottom as the day's goal gets closer. */
+export function Tank({ label, value, unit, note, now, max, fill, children, className = "" }) {
+  const pct = max > 0 ? Math.min(100, (now / max) * 100) : 0;
+  return (
+    <section className={`tank ${className}`} aria-label={label}>
+      <span className="tank-fill" style={{ height: `${pct}%`, background: `var(--tank-${fill})` }} aria-hidden />
+      <h2 className="font-bold">{label}</h2>
+      <p className="num mt-1 text-5xl leading-none">{value}<span className="text-xl"> {unit}</span></p>
+      <p className="mt-1.5 text-sm">{note}</p>
+      <div role="progressbar" aria-label={label} aria-valuenow={Math.round(now)} aria-valuemin={0} aria-valuemax={Math.round(max)} className="sr-only" />
+      {children && <div className="mt-auto pt-3">{children}</div>}
+    </section>
+  );
+}
 
 export function Field({ label, hint, error, children }) {
   return (
@@ -149,7 +183,7 @@ export function Choice({ options, value, onChange, label, className = "grid grid
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={`min-h-[48px] rounded-xl border px-1 py-2 text-sm font-semibold transition ${value === id ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:text-ink"}`}
+          className={`min-h-[48px] rounded-xl border px-1 py-2 text-sm font-semibold transition ${value === id ? "border-accent bg-accent text-onaccent" : "border-line text-muted hover:text-ink"}`}
         >
           {text}
         </button>
@@ -191,8 +225,8 @@ export function Tabs({ tabs, value, onChange, label }) {
 export function Meter({ value, max, color = "rgb(var(--accent))", label }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)} className="h-2 overflow-hidden rounded-full bg-raised">
-      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)} className="h-2.5 overflow-hidden rounded-[3px] bg-raised">
+      <div className="h-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
 }

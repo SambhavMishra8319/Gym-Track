@@ -45,9 +45,9 @@ export default function Onboarding() {
         <>
           <div className="space-y-2" role="group" aria-label="Program">
             {[...PROGRAMS].sort((a, b) => a.days - b.days).map((p) => (
-              <button key={p.id} type="button" aria-pressed={f.program === p.id} onClick={() => set({ program: p.id, weeklyGoal: p.days })} className={`w-full rounded-2xl border p-4 text-left transition ${f.program === p.id ? "border-accent bg-accent/15" : "border-line"}`}>
-                <span className="flex justify-between gap-3 font-bold">{p.name}<span className="shrink-0 text-sm font-semibold text-muted">{p.days} days a week</span></span>
-                <span className="mt-1 block text-sm text-muted">{p.level}. {p.about}</span>
+              <button key={p.id} type="button" aria-pressed={f.program === p.id} onClick={() => set({ program: p.id, weeklyGoal: p.days })} className={`w-full rounded-2xl border p-4 text-left transition ${f.program === p.id ? "border-accent bg-accent text-onaccent" : "border-line"}`}>
+                <span className="flex justify-between gap-3 font-bold">{p.name}<span className="shrink-0 text-sm font-semibold">{p.days} days a week</span></span>
+                <span className="mt-1 block text-sm">{p.level}. {p.about}</span>
               </button>
             ))}
           </div>
@@ -65,7 +65,7 @@ export default function Onboarding() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col px-5" style={{ paddingTop: "calc(var(--top) + 28px)", paddingBottom: "calc(var(--bottom) + 20px)" }}>
       <p className="text-sm font-semibold text-muted">Step {step + 1} of {steps.length}</p>
-      <h1 className="title mt-1 text-3xl">{s.title}</h1>
+      <h1 className="display mt-2 !text-[clamp(36px,11vw,56px)]">{s.title}</h1>
       <p className="mt-2 text-muted">{s.sub}</p>
       <div className="mt-6 flex-1 space-y-5">{s.body}</div>
       <div className="mt-8 grid gap-2">

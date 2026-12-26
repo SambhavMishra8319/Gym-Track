@@ -37,7 +37,7 @@ export function ChartCard({ title, note, rows, columns, children }) {
     <figure className="card">
       <figcaption className="mb-3 flex items-start justify-between gap-3">
         <span>
-          <span className="block font-bold">{title}</span>
+          <span className="title block text-lg">{title}</span>
           {note && <span className="block text-sm text-muted">{note}</span>}
         </span>
         <button className="-my-2 min-h-[44px] shrink-0 text-sm font-semibold text-muted underline-offset-4 hover:underline" onClick={() => setTable(!table)}>
@@ -148,7 +148,7 @@ export function BarList({ rows, unit }) {
       {rows.map((r) => (
         <li key={r.name} className="grid grid-cols-[84px_1fr_auto] items-center gap-3 text-sm">
           <span className="truncate">{r.name}</span>
-          <span className="h-3"><span className="block h-full rounded-r" style={{ width: `${(r.value / max) * 100}%`, background: "var(--c1)" }} /></span>
+          <span className="h-4"><span className="block h-full rounded-r-[3px]" style={{ width: `${(r.value / max) * 100}%`, background: "var(--c1)" }} /></span>
           <span className="tabular-nums">{r.value}<span className="sr-only"> {unit}</span></span>
         </li>
       ))}

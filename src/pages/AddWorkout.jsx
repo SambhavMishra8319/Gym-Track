@@ -3,13 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, Calculator, Check, ChevronDown, LineChart, Minus, MoreHorizontal, Plus, Repeat, RotateCcw, Trash2, Trophy } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
-import { Field, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
+import { Field, FloodBackground, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
 import { ExercisePicker } from "../components/ExercisePicker";
 import { PlateCalculator } from "../components/PlateCalculator";
+import { SideLoad } from "../components/Barbell";
 import { bestOf, buildHistory, FIELDS, findRecords, formatSet, hasValues, recordKind, suggestNext, summarize } from "../lib/training";
 import { clock, relativeDay, todayKey } from "../lib/dates";
-import { compact, toDisplay, toKg, volumeIn } from "../lib/units";
-import { normalizeExerciseName } from "../data/exerciseDatabase";
+import { compact, PLATES, platesFor, toDisplay, toKg, volumeIn } from "../lib/units";
+import { findExercise, normalizeExerciseName } from "../data/exerciseDatabase";
 import { planForDay, planMinutes } from "../lib/plan";
 import { newId } from "../utils/nutrition";
 import { buzz, keepAwake, primeSound, shareText } from "../native";
@@ -33,16 +34,16 @@ function StartScreen() {
   const today = planForDay(todayKey(), templates, settings.program);
   return (
     <>
-      <PageHeader title="Start a workout" sub="Pick one. You can change anything as you go." />
+      <PageHeader title="Train" plate={15} sub="Pick a workout. You can change anything as you go." />
       <div className="space-y-3">
         {today && (
-          <button className="card flex w-full items-center gap-4 text-left transition hover:bg-raised" onClick={() => start(today)}>
+          <button className="flex w-full items-center gap-4 rounded-card bg-accent p-5 text-left text-onaccent transition active:scale-[0.98]" onClick={() => start(today)}>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-muted">Today's plan</span>
-              <span className="title mt-0.5 block text-xl">{today.name}</span>
-              <span className="mt-1 block text-sm text-muted">{today.exercises.length} exercises, about {planMinutes(today)} min</span>
+              <span className="block font-semibold">Today's plan</span>
+              <span className="title mt-1 block text-[28px]">{today.name}</span>
+              <span className="mt-2 block text-sm font-semibold">{today.exercises.length} exercises, about {planMinutes(today)} min</span>
             </span>
-            <span className="btn-primary !min-h-[44px]">Start</span>
+            <span className="btn !min-h-[56px] bg-onaccent text-accent">Start</span>
           </button>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -52,7 +53,7 @@ function StartScreen() {
       </div>
       {workouts.length > 0 && (
         <Section title="Do it again">
-          <ul className="card !p-2">
+          <ul className="list">
             {workouts.slice(0, 5).map((w) => (
               <li key={w.id}>
                 <button className="row" onClick={() => start({ name: w.name, exercises: w.exercises })}>
@@ -78,7 +79,7 @@ function Elapsed({ since }) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  return <span className="num text-2xl" role="timer" aria-label="Workout time">{clock((now - since) / 1000)}</span>;
+  return <span className="num text-[40px] leading-none" role="timer" aria-label="Workout time">{clock((now - since) / 1000)}</span>;
 }
 
 function LiveWorkout({ onFinished }) {
@@ -98,6 +99,8 @@ function LiveWorkout({ onFinished }) {
   const allSets = draft.exercises.flatMap((ex) => ex.sets.map((s) => ({ ...s, type: ex.type })));
   const doneCount = allSets.filter((s) => s.done).length;
   const unticked = allSets.filter((s) => !s.done && hasValues(s, s.type)).length;
+
+  const current = draft.exercises.find((ex) => ex.sets.some((s) => !s.done))?.id;
 
   const setExercises = (exercises) => patch({ exercises });
   const move = (id, by) => {
@@ -160,21 +163,27 @@ function LiveWorkout({ onFinished }) {
   const menuExercise = draft.exercises.find((e) => e.id === menu);
   return (
     <>
-      <header className="sticky z-20 -mx-4 mb-4 flex items-center gap-3 border-b border-line bg-bg px-4 py-2 sm:-mx-6 sm:px-6" style={{ top: 0, paddingTop: "calc(var(--top) + 8px)", marginTop: "calc((var(--top) + 20px) * -1)" }}>
-        <button className="icon-btn -ml-2" aria-label="Minimise workout" onClick={() => navigate("/")}><ChevronDown size={24} /></button>
-        <div className="min-w-0 flex-1">
-          {editing ? <span className="font-bold">Editing workout</span> : <Elapsed since={draft.startedAt} />}
-          <span className="ml-2 text-sm text-muted">{doneCount}/{allSets.length} sets</span>
+      <header className="sticky top-0 z-20 -mx-4 mb-5 bg-accent px-4 pb-3 text-onaccent sm:-mx-6 sm:px-6" style={{ paddingTop: "calc(var(--top) + 8px)", marginTop: "calc((var(--top) + 20px) * -1)" }}>
+        <div className="flex items-center gap-3">
+          <button className="icon-btn -ml-2 !text-onaccent hover:!bg-onaccent/10" aria-label="Minimise workout" onClick={() => navigate("/")}><ChevronDown size={26} /></button>
+          <div className="min-w-0 flex-1 leading-none">
+            {editing ? <span className="title text-lg">Editing workout</span> : <Elapsed since={draft.startedAt} />}
+            <span className="ml-2.5 whitespace-nowrap text-sm font-bold">{doneCount}/{allSets.length} sets</span>
+          </div>
+          <button className="btn !min-h-[46px] bg-onaccent text-accent" onClick={() => setFinishing(true)}>{editing ? "Save" : "Finish"}</button>
         </div>
-        <button className="btn-primary !min-h-[44px]" onClick={() => setFinishing(true)}>{editing ? "Save" : "Finish"}</button>
+        {/* One notch per set, in workout order. */}
+        <div className="mt-2 flex h-2 gap-[3px]" aria-hidden>
+          {allSets.map((s) => <span key={s.id} className={`flex-1 rounded-[1.5px] transition-colors ${s.done ? "bg-onaccent" : "bg-onaccent/20"}`} />)}
+        </div>
       </header>
 
       <h1 className="sr-only">{editing ? "Edit workout" : "Workout in progress"}</h1>
-      <input aria-label="Workout name" className="title min-h-[44px] w-full bg-transparent text-2xl placeholder:text-muted focus:outline-none" placeholder="Name this workout" maxLength={60} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
+      <input aria-label="Workout name" className="title min-h-[44px] w-full bg-transparent text-[28px] placeholder:text-muted focus:outline-none" placeholder="Name this workout" maxLength={60} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
 
       <div className="mt-4 space-y-4">
         {draft.exercises.map((ex) => (
-          <ExerciseCard key={ex.id} ex={ex} entry={history.get(normalizeExerciseName(ex.name))} unit={unit} editing={editing}
+          <ExerciseCard key={ex.id} active={ex.id === current} ex={ex} entry={history.get(normalizeExerciseName(ex.name))} unit={unit} editing={editing}
             onTick={tick} onMenu={() => setMenu(ex.id)} patch={(fn) => patchExercise(ex.id, fn)} />
         ))}
       </div>
@@ -229,7 +238,7 @@ function LiveWorkout({ onFinished }) {
 const tickAll = (draft, setExercises) =>
   setExercises(draft.exercises.map((ex) => ({ ...ex, sets: ex.sets.map((s) => ({ ...s, done: s.done || (hasValues(s, ex.type) && (ex.type !== "strength" || s.reps !== "")) })) })));
 
-function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
+function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch }) {
   const last = entry?.sessions.at(-1);
   const best = useMemo(() => bestOf(entry), [entry]);
   const next = ex.type === "strength" && !editing ? suggestNext(last, ex.target, unit) : null;
@@ -248,17 +257,29 @@ function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
       })
     );
 
+  // What to put on the bar for the next set. Shown only for the exercise in progress, and only when plates add up exactly.
+  const upNext = active && !editing && findExercise(ex.name)?.equipment === "Barbell" ? ex.sets.findIndex((s) => !s.done) : -1;
+  const { bars, sizes } = PLATES[unit];
+  const load = upNext >= 0 ? platesFor(ex.sets[upNext].weight || hintsFor(upNext).weight, bars[0], sizes) : null;
+
   return (
     <section className="card !px-3 sm:!px-5" aria-label={ex.name}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 pl-1">
-          <h2 className="text-lg font-bold leading-tight">{ex.name}</h2>
+          <h2 className="title text-xl">{ex.name}</h2>
           <p className="mt-0.5 text-sm text-muted">
             {next ? <>You hit every rep last time. Try <b className="text-accenttext">{toDisplay(next, unit)} {unit}</b>.</> : last ? `Last: ${relativeDay(last.date).toLowerCase()}` : ex.target ? `Target ${ex.target} ${{ strength: "reps", duration: "sec", cardio: "min", carry: "m" }[ex.type]}` : ex.muscleGroup}
           </p>
         </div>
         <button className="icon-btn -mr-1 -mt-1" onClick={onMenu} aria-label={`Options for ${ex.name}`}><MoreHorizontal size={22} /></button>
       </div>
+
+      {load?.plates.length > 0 && !load.leftover && (
+        <p className="mt-3 flex items-center gap-3 rounded-xl bg-raised pr-3 text-sm">
+          <SideLoad plates={load.plates.slice(0, 9)} unit={unit} />
+          <span className="min-w-0 py-1.5"><b>{load.plates.join(" + ")}</b> <span className="text-muted">each side of a {bars[0]} {unit} bar</span></span>
+        </p>
+      )}
 
       <div className="mt-3">
         <div className="set-grid pb-1 text-center text-xs font-semibold text-muted" style={cols} aria-hidden>
@@ -270,12 +291,12 @@ function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
           const hints = hintsFor(i);
           const record = set.done && ex.type === "strength" ? recordKind({ ...set, weight: toKg(set.weight, unit) }, best) : null;
           return (
-            <div key={set.id} className={`set-grid -mx-1 rounded-xl px-1 py-1 transition-colors ${set.done ? "bg-accent/15" : ""}`} style={cols}>
-              <button className={`num h-12 rounded-xl text-center text-lg ${set.warmup ? "text-accenttext" : "text-muted"}`} aria-pressed={Boolean(set.warmup)} aria-label={`Warm-up, set ${i + 1}`}
+            <div key={set.id} className={`set-grid -mx-1 rounded-xl mb-0.5 px-1 py-1 transition-colors duration-200 ${set.done ? "bg-accent text-onaccent" : ""}`} style={cols}>
+              <button className={`num h-12 rounded-xl text-center text-lg ${set.done ? "" : set.warmup ? "text-accenttext" : "text-muted"}`} aria-pressed={Boolean(set.warmup)} aria-label={`Warm-up, set ${i + 1}`}
                 onClick={() => patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, warmup: !s.warmup } : s)) }))}>
-                {record ? <Trophy size={18} className="mx-auto text-accenttext" role="img" aria-label={record === "weight" ? "Heaviest ever" : "Best estimated max"} /> : set.warmup ? "W" : i + 1}
+                {record ? <Trophy size={18} className="mx-auto" role="img" aria-label={record === "weight" ? "Heaviest ever" : "Best estimated max"} /> : set.warmup ? "W" : i + 1}
               </button>
-              <span className="set-last truncate text-sm text-muted">{last?.sets[i] ? formatSet(last.sets[i], ex.type, unit).replace(` ${unit} `, " ") : "–"}</span>
+              <span className={`set-last truncate text-sm ${set.done ? "font-semibold" : "text-muted"}`}>{last?.sets[i] ? formatSet(last.sets[i], ex.type, unit).replace(` ${unit} `, " ") : "–"}</span>
               {fields.map((f) => (
                 <input key={f} inputMode="decimal" autoComplete="off" aria-label={`Set ${i + 1} ${labelOf(f, ex.type, unit)}`} placeholder={hints[f]} value={set[f]} maxLength={12}
                   onFocus={(e) => e.target.select()}
@@ -283,10 +304,10 @@ function ExerciseCard({ ex, entry, unit, editing, onTick, onMenu, patch }) {
                     const value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
                     patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, [f]: value } : s)) }));
                   }}
-                  className="num h-12 w-full min-w-0 rounded-xl bg-raised text-center text-xl placeholder:text-muted/60 focus:outline focus:outline-2 focus:outline-accenttext" />
+                  className={`num h-12 w-full min-w-0 rounded-xl text-center text-2xl focus:outline focus:outline-2 ${set.done ? "bg-transparent focus:outline-onaccent" : "bg-raised placeholder:text-muted/60 focus:outline-accenttext"}`} />
               ))}
               <button aria-pressed={set.done} aria-label={`Set ${i + 1} done`} onClick={() => onTick(ex, i, hints)}
-                className={`flex h-12 w-12 items-center justify-center rounded-xl transition active:scale-90 ${set.done ? "bg-accent text-onaccent" : "bg-raised text-muted"}`}>
+                className={`flex h-12 w-12 items-center justify-center rounded-xl transition active:scale-90 ${set.done ? "bg-onaccent text-accent" : "bg-raised text-muted"}`}>
                 <Check size={22} strokeWidth={3} aria-hidden />
               </button>
             </div>
@@ -323,22 +344,29 @@ function Finished({ workout }) {
     if (how === "failed") toast("Sharing isn't available in this browser.", "bad");
   };
   return (
-    <div className="mx-auto max-w-lg pt-4">
-      <h1 className="title text-4xl">Workout saved</h1>
-      <p className="mt-2 text-muted">{workout.name ? `${workout.name}. ` : ""}That's number {workouts.length}.</p>
-      <dl className="card mt-6 grid grid-cols-3 gap-2 text-center">
-        {[["Minutes", minutes || "–"], ["Sets", s.sets], [`Lifted, ${unit}`, s.volume ? compact(volumeIn(s.volume, unit)) : "–"]].map(([k, v]) => (
-          <div key={k} className="flex flex-col-reverse"><dt className="text-sm text-muted">{k}</dt><dd className="num text-4xl">{v}</dd></div>
-        ))}
-      </dl>
+    <div className="mx-auto max-w-lg">
+      <header className="flood flood-top pb-8">
+        <FloodBackground />
+        {/* A good lift gets three white lights from the judges. */}
+        <div className="-mx-4 mb-7 flex justify-center gap-5 bg-[#0e1116] px-4 pb-8 pt-9" style={{ marginTop: "calc((var(--top) + 24px) * -1)", paddingTop: "calc(var(--top) + 36px)" }} role="img" aria-label="Three white lights: good lift">
+          {[0, 1, 2].map((i) => <span key={i} className="light-on h-[76px] w-[76px] rounded-full bg-white" style={{ boxShadow: "0 0 34px rgb(255 255 255 / 0.55)", animationDelay: `${350 + i * 320}ms` }} />)}
+        </div>
+        <h1 className="display">Workout saved</h1>
+        <p className="mt-3 text-lg font-semibold">{workout.name ? `${workout.name}. ` : ""}That's number {workouts.length}.</p>
+        <dl className="mt-7 grid grid-cols-3 gap-4">
+          {[["Minutes", minutes || "–"], ["Sets", s.sets], [`Lifted, ${unit}`, s.volume ? compact(volumeIn(s.volume, unit)) : "–"]].map(([k, v]) => (
+            <div key={k} className="flex flex-col-reverse justify-end border-t-[3px] border-onaccent pt-2"><dt className="mt-1 text-sm font-bold">{k}</dt><dd className="num text-5xl leading-none">{v}</dd></div>
+          ))}
+        </dl>
+      </header>
       {workout.records.length > 0 && (
         <Section title={workout.records.length === 1 ? "New personal best" : `${workout.records.length} new personal bests`}>
-          <ul className="card space-y-3">
+          <ul className="list">
             {workout.records.map((r) => (
-              <li key={r.name} className="flex items-center gap-3">
+              <li key={r.name} className="flex items-center gap-3 py-3.5">
                 <Trophy size={20} className="shrink-0 text-accenttext" aria-hidden />
                 <span className="min-w-0 flex-1"><b className="block">{r.name}</b><span className="text-sm text-muted">{r.kind === "weight" ? "Heaviest ever" : "Best estimated one-rep max"}</span></span>
-                <span className="num text-xl">{formatSet(r.set, "strength", unit)}</span>
+                <span className="num text-3xl">{formatSet(r.set, "strength", unit)}</span>
               </li>
             ))}
           </ul>

@@ -1,7 +1,12 @@
+import { useId } from "react";
+import { Link } from "react-router-dom";
+import { Play } from "lucide-react";
+import { formatDate } from "../lib/dates";
+
 // The loaded bar. On Home it shows the week (one pair of plates per training day); in the plate
 // calculator it shows real plates. Colours follow competition plates: 25 red, 20 blue, 15 yellow, 10 green.
 const STYLE = {
-  25: ["#d2453a", 104, 15], 20: ["#2f78c0", 104, 14], 15: ["#e0b43a", 92, 13], 10: ["#3d9a5c", 78, 12],
+  25: ["#d8372d", 104, 15], 20: ["#2f74d8", 104, 14], 15: ["#ffc91f", 92, 13], 10: ["#24945a", 78, 12],
   5: ["#dfe3e8", 58, 10], 2.5: ["#5d6673", 46, 8], 1.25: ["#8b95a3", 36, 7],
 };
 const LB_STYLE = { 45: STYLE[20], 35: STYLE[15], 25: STYLE[10], 10: STYLE[5], 5: STYLE[2.5], 2.5: STYLE[1.25] };
@@ -65,3 +70,101 @@ export function LoadedBarbell({ plates, unit }) {
   return <Bar plates={plates.map((p) => ({ look: styles[p] }))} label={plates.length ? `Each side: ${plates.join(", ")} ${unit}` : "Empty bar"} />;
 }
 export const plateColor = (plate, unit) => (unit === "lbs" ? LB_STYLE : STYLE)[plate][0];
+
+/** The face of a competition plate, in the current text colour so it works on any section. */
+export function PlateFace({ kg }) {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 400 400" className="plate-roll block w-full" aria-hidden>
+      <defs><path id={id} d="M200,200 m-138,0 a138,138 0 1,1 276,0 a138,138 0 1,1 -276,0" /></defs>
+      <g fill="none" stroke="currentColor">
+        <circle cx="200" cy="200" r="190" strokeWidth="18" opacity="0.16" />
+        <circle cx="200" cy="200" r="104" strokeWidth="5" opacity="0.22" />
+        <circle cx="200" cy="200" r="58" strokeWidth="30" opacity="0.16" />
+        <circle cx="200" cy="200" r="28" strokeWidth="5" opacity="0.3" />
+      </g>
+      <g fill="currentColor" opacity="0.15" style={{ fontSize: 46, fontWeight: 900, fontStretch: "125%" }}>
+        {[25, 75].map((at) => <text key={at}><textPath href={`#${id}`} startOffset={`${at}%`} textAnchor="middle">{kg} KG</textPath></text>)}
+      </g>
+    </svg>
+  );
+}
+
+const RACK = [["#cc2b22", "#fff"], ["#1d62c9", "#fff"], ["#ffc91f", "#141104"], ["#167a42", "#fff"], ["#f4f5f7", "#14181e"]];
+const edge = "inset 3px 0 rgb(255 255 255 / 0.22), inset -3px 0 rgb(0 0 0 / 0.2)";
+const Sleeve = () => (
+  <>
+    <span className="absolute left-0 right-1 top-1/2 h-3.5 -translate-y-1/2 rounded-r-[3px] bg-[#98a2b0]" />
+    <span className="absolute left-0 top-1/2 h-14 w-3 -translate-y-1/2 rounded-[3px] bg-[#c3cad4]" style={{ boxShadow: edge }} />
+  </>
+);
+
+/**
+ * The week as a loaded bar. A training day is a plate with that workout's name on its edge, taller the more was
+ * lifted. days: [{ date, name, id, volume }] Monday first; id is empty on days without a workout.
+ */
+export function WeekRack({ days, today }) {
+  const top = Math.max(1, ...days.map((d) => d.volume));
+  let loaded = 0;
+  return (
+    <div className="relative -mx-4 overflow-hidden pl-7 pr-4 sm:mx-0">
+      <div className="absolute left-0 right-4 top-0 h-[232px] sm:h-[280px]" aria-hidden><Sleeve /></div>
+      <ol className="relative flex h-[232px] items-center gap-1 sm:h-[280px] sm:gap-1.5">
+        {days.map((d) => {
+          const label = formatDate(d.date, { weekday: "long" });
+          if (!d.id) {
+            return (
+              <li key={d.date} className="flex h-full flex-1 items-center justify-center">
+                {d.date === today ? (
+                  <Link to="/add" aria-label={`${label}, today. Start a workout`} className="flex h-[58%] w-full max-w-[84px] items-center justify-center rounded-[7px] border-[3px] border-dashed border-accenttext bg-bg text-accenttext transition active:scale-95">
+                    <Play size={20} fill="currentColor" aria-hidden />
+                  </Link>
+                ) : <span className="sr-only">{label}, no workout</span>}
+              </li>
+            );
+          }
+          const i = loaded++;
+          const [background, color] = RACK[i % RACK.length];
+          return (
+            <li key={d.date} className="rack-plate flex h-full flex-1 items-center justify-center" style={{ animationDelay: `${i * 90}ms` }}>
+              <Link to={`/history/${d.id}`} aria-label={`${label}: ${d.name}`} className="flex w-full max-w-[84px] items-center justify-center overflow-hidden rounded-[7px] transition active:scale-95" style={{ height: `${66 + 34 * (d.volume / top)}%`, background, color, boxShadow: edge }}>
+                <span className="num max-h-[88%] truncate text-[19px] leading-none sm:text-2xl" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}>{d.name}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex gap-1 pt-2 text-center text-sm font-semibold text-muted sm:gap-1.5" aria-hidden>
+        {days.map((d) => <span key={d.date} className={`flex-1 ${d.date === today ? "text-ink" : ""}`}>{formatDate(d.date, { weekday: "narrow" })}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/** Decoration for the first screen: a sleeve loaded from heavy to light, running off the left edge. */
+export function HeroSleeve() {
+  return (
+    <div className="relative -mx-5 h-56 overflow-hidden" aria-hidden>
+      <div className="absolute inset-y-0 left-0 right-10"><Sleeve /></div>
+      <div className="relative flex h-full items-center gap-1.5 pl-8">
+        {[[25, 100], [20, 100], [15, 88], [10, 72], [5, 52]].map(([kg, h], i) => (
+          <span key={kg} className="rack-plate flex w-[15%] items-start justify-center rounded-[8px] pt-3" style={{ height: `${h}%`, background: RACK[i][0], color: RACK[i][1], boxShadow: edge, animationDelay: `${i * 80}ms` }}>
+            <span className="num text-3xl leading-none">{kg}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One side of the bar, small, for the set you are about to do. */
+export function SideLoad({ plates, unit }) {
+  const styles = unit === "lbs" ? LB_STYLE : STYLE;
+  return (
+    <span className="relative flex h-11 shrink-0 items-center gap-[2px] px-3" aria-hidden>
+      <span className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-r-sm bg-[#98a2b0]" />
+      <span className="absolute left-1.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-sm bg-[#c3cad4]" />
+      {plates.map((p, i) => <span key={i} className="relative rounded-[2px]" style={{ background: styles[p][0], height: styles[p][1] * 0.42, width: Math.max(4, styles[p][2] * 0.6) }} />)}
+    </span>
+  );
+}

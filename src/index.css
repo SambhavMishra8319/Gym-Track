@@ -10,14 +10,16 @@
     --line: 45 52 62;
     --ink: 238 240 243;
     --muted: 158 167 180;
-    --accent: 224 188 74;
-    --onaccent: 22 20 10;
-    --accenttext: 232 201 104;
+    --accent: 255 201 31;
+    --onaccent: 20 17 4;
+    --accenttext: 255 211 77;
     --good: 88 190 132;
     --bad: 240 124 111;
-    --c1: #bf9016;
-    --c2: #3e8fd6;
-    --c3: #d9604a;
+    --c1: #d9a400;
+    --c2: #3f86ea;
+    --c3: #e0483c;
+    --tank-food: #167a42;
+    --tank-water: #1d62c9;
     /* Android injects --safe-area-inset-*; iOS and browsers use env(). */
     --top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
     --bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
@@ -30,15 +32,23 @@
     --line: 214 219 226;
     --ink: 20 24 30;
     --muted: 88 97 110;
-    --accent: 222 182 60;
     --accenttext: 122 88 0;
     --good: 22 121 72;
     --bad: 164 38 28;
     --c1: #b07f00;
-    --c2: #2f7cc4;
-    --c3: #c9503a;
+    --c2: #2369cf;
+    --c3: #cc3a2f;
+    --tank-food: #a5dfbd;
+    --tank-water: #abcdfa;
     color-scheme: light;
   }
+  /* Section colours. Same calibrated-plate palette everywhere: 25 red, 20 blue, 15 yellow, 10 green. */
+  :root[data-section="blue"] { --accent: 29 98 201; --onaccent: 255 255 255; --accenttext: 132 181 255; --c1: #3f86ea; }
+  :root[data-section="green"] { --accent: 22 122 66; --onaccent: 255 255 255; --accenttext: 108 216 148; --c1: #2ba35f; }
+  :root[data-section="red"] { --accent: 204 43 34; --onaccent: 255 255 255; --accenttext: 255 144 130; --c1: #e0483c; }
+  :root[data-theme="light"][data-section="blue"] { --accenttext: 24 84 178; --c1: #2369cf; }
+  :root[data-theme="light"][data-section="green"] { --accenttext: 18 100 54; --c1: #1f8a4c; }
+  :root[data-theme="light"][data-section="red"] { --accenttext: 172 32 24; --c1: #cc3a2f; }
   html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   body {
     @apply min-h-screen bg-bg text-ink antialiased;
@@ -47,6 +57,7 @@
   }
   /* The app draws behind the status bar; this keeps scrolled content from running through the clock. */
   body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top); z-index: 30; background: rgb(var(--bg)); }
+  :root[data-flood] body::before { background: rgb(var(--accent)); }
   h1, h2, h3 { text-wrap: balance; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-accenttext; }
   main:focus, dialog:focus { outline: none; }
@@ -57,18 +68,35 @@
 }
 
 @layer components {
-  .title { font-stretch: 116%; font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; }
-  .num { font-stretch: 78%; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .title { font-stretch: 120%; font-weight: 850; letter-spacing: -0.03em; line-height: 1.05; }
+  .display { font-stretch: 125%; font-weight: 900; font-size: clamp(42px, 13vw, 92px); letter-spacing: -0.05em; line-height: 0.92; }
+  .num { font-stretch: 70%; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; word-spacing: 0.1em; }
+  .num * { word-spacing: 0.1em; } /* an inherited em would keep the parent's size */
   .card { @apply rounded-card bg-surface p-4 sm:p-5; }
-  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 font-bold transition active:scale-[0.98]; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 font-bold transition active:scale-[0.96]; }
   .btn-primary { @apply btn bg-accent text-onaccent hover:brightness-105; }
   .btn-soft { @apply btn bg-raised text-ink hover:brightness-110; }
   .btn-bad { @apply btn bg-bad/15 text-bad hover:bg-bad/25; }
   .icon-btn { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-raised hover:text-ink; }
   .field { @apply min-h-[48px] w-full rounded-xl border border-line bg-bg px-3.5 text-ink placeholder:text-muted/70 focus:border-accenttext focus:outline-none; }
-  .chip { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-raised px-4 text-sm font-semibold text-muted transition; }
+  .chip { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-raised px-4 text-sm font-semibold text-muted transition; }
   .chip[aria-pressed="true"], .chip[aria-selected="true"] { @apply bg-ink text-bg; }
   .row { @apply flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-raised; }
+  /* A ruled list straight on the page, instead of a card around every group. */
+  .list > li { @apply border-t border-line; }
+  .list .row { @apply rounded-none px-0 py-3.5 hover:bg-transparent hover:text-accenttext; }
+
+  /* Colour from edge to edge, whatever the content width. The wrapper in MainLayout clips the overhang. */
+  .flood { @apply relative isolate text-onaccent; }
+  .flood-bg { @apply absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden bg-accent; }
+  .flood-top { margin-top: calc((var(--top) + 20px) * -1); padding-top: calc(var(--top) + 24px); }
+  .plate-face { @apply absolute -translate-y-1/2 text-onaccent; width: clamp(250px, 72vw, 380px); right: clamp(-150px, -30vw, -90px); top: 50%; }
+  @media (min-width: 1024px) { .plate-face { right: 150px; } }
+
+  /* A tile that fills up from the bottom. */
+  .tank { @apply relative isolate flex min-h-[176px] flex-col overflow-hidden rounded-card bg-surface p-4; }
+  .tank-fill { @apply absolute inset-x-0 bottom-0 -z-10; transition: height 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+
   /* One set in a workout: number, last time, inputs, tick. */
   .set-grid { @apply grid items-center gap-2; grid-template-columns: 36px minmax(0, 1fr) repeat(var(--fields), minmax(58px, 76px)) 48px; }
   /* Inputs take spare width first, so on narrow phones they need a fixed size or "Last time" gets none. */
@@ -81,18 +109,29 @@
 }
 
 dialog.sheet {
-  @apply m-0 mx-auto mt-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-surface p-0 text-ink;
+  @apply m-0 mx-auto mt-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[14px] bg-surface p-0 text-ink;
   max-height: 92dvh;
   padding-bottom: var(--bottom);
 }
 dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
-@media (min-width: 640px) { dialog.sheet { @apply my-auto rounded-[28px]; } }
+@media (min-width: 640px) { dialog.sheet { @apply my-auto rounded-[14px]; } }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] { animation: rise 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
   .page-in { animation: fade 0.18s ease-out; } /* opacity only: a transform here would break sticky and fixed children */
   .plate-in { animation: load-plate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
+  .rack-plate { animation: rack 0.55s cubic-bezier(0.2, 0.85, 0.25, 1.08) backwards; }
+  .flood-in { animation: flood 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .light-on { animation: light 0.35s ease-out backwards; }
+  /* The plate in the header rolls away as the page scrolls. Browsers without scroll timelines show it still. */
+  @supports (animation-timeline: scroll()) {
+    .plate-roll { animation: roll linear both; animation-timeline: scroll(root); animation-range: 0 700px; }
+  }
 }
+@keyframes rack { from { transform: translateX(110vw); } }
+@keyframes flood { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes light { from { background: #23272f; box-shadow: none; } }
+@keyframes roll { to { transform: rotate(200deg); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(48px); opacity: 0; } }
 @keyframes load-plate { from { transform: translateX(var(--from)); opacity: 0; } }

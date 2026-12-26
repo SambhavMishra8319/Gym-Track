@@ -29,7 +29,7 @@ export default function HistoryPage() {
         <>
           <SearchBox label="Search history" placeholder="Search by exercise or name" value={query} onChange={setQuery} />
           {[...months].map(([m, list]) => (
-            <Section key={m} title={formatDate(`${m}-01`, { month: "long", year: "numeric" })}><ul className="card !p-2">{list.map((w) => <WorkoutRow key={w.id} workout={w} />)}</ul></Section>
+            <Section key={m} title={formatDate(`${m}-01`, { month: "long", year: "numeric" })}><ul className="list">{list.map((w) => <WorkoutRow key={w.id} workout={w} />)}</ul></Section>
           ))}
           {!found.length && <p className="py-12 text-center text-muted">No workout matches “{query}”.</p>}
           {found.length > limit && <button className="btn-soft mt-5 w-full" onClick={() => setLimit(limit + 40)}>Show older</button>}

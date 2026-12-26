@@ -47,15 +47,15 @@ export default function WorkoutDetail() {
         <Stat label="Time" value={w.durationSec > 60 ? Math.round(w.durationSec / 60) : "–"} unit={w.durationSec > 60 ? "min" : ""} />
       </div>
       {w.notes && <p className="card mt-3">{w.notes}</p>}
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div className="mt-7 grid gap-3 md:grid-cols-2">
         {(w.exercises || []).map((ex, i) => {
           const record = records.find((r) => r.name === normalizeExerciseName(ex.name));
           return (
             <section key={i} className="card">
-              <h2 className="font-bold"><Link className="hover:underline" to={`/exercises/${encodeURIComponent(normalizeExerciseName(ex.name))}`}>{ex.name}</Link></h2>
+              <h2 className="title text-lg"><Link className="hover:underline" to={`/exercises/${encodeURIComponent(normalizeExerciseName(ex.name))}`}>{ex.name}</Link></h2>
               {record && <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-accenttext"><Trophy size={15} aria-hidden /> {record.kind === "weight" ? "Heaviest at the time" : "Best estimated max at the time"}</p>}
-              <ol className="mt-3 space-y-1.5">
-                {(ex.sets || []).map((set, j) => <li key={j} className="flex gap-4"><span className="w-5 text-muted">{set.warmup ? <abbr title="Warm-up" className="no-underline">W</abbr> : j + 1}</span><span className="num text-lg leading-6">{formatSet(set, typeOf(ex), unit)}</span></li>)}
+              <ol className="mt-3 space-y-2">
+                {(ex.sets || []).map((set, j) => <li key={j} className="flex gap-4"><span className="w-5 text-muted">{set.warmup ? <abbr title="Warm-up" className="no-underline">W</abbr> : j + 1}</span><span className="num text-2xl leading-6">{formatSet(set, typeOf(ex), unit)}</span></li>)}
               </ol>
               {ex.notes && <p className="mt-3 border-t border-line pt-3 text-sm text-muted">{ex.notes}</p>}
             </section>

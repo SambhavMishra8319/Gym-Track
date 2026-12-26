@@ -8,8 +8,9 @@ import Home from "./pages/Home";
 import { StoreProvider, useStore } from "./store/StoreProvider";
 import { SessionProvider } from "./store/SessionProvider";
 import { Spinner } from "./components/ui";
-import { hideSplash, onBackButton, restoreReminders, syncStatusBar } from "./native";
+import { hideSplash, onBackButton, restoreReminders } from "./native";
 import { logOut } from "./store/account";
+import { setTheme } from "./lib/look";
 
 const page = (load) => lazy(load);
 const Login = page(() => import("./pages/Login"));
@@ -31,13 +32,6 @@ const Legal = page(() => import("./pages/Legal"));
 
 export const GUEST_FLAG = "gymtrack:guest";
 const GUEST = { uid: "guest", isGuest: true };
-
-function applyTheme(choice) {
-  const theme = choice === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : choice === "light" ? "light" : "dark";
-  document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f0f2f5" : "#0e1116");
-  syncStatusBar(theme);
-}
 
 /** A new phone with no signal has nothing to show yet. Saying so beats showing an empty account. */
 function Connecting({ failed }) {
@@ -63,9 +57,9 @@ function SignedIn({ onExitGuest }) {
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem("gymtrack:theme", settings.theme);
-    applyTheme(settings.theme);
+    setTheme(settings.theme);
     const mq = matchMedia("(prefers-color-scheme: light)");
-    const onChange = () => applyTheme(settings.theme);
+    const onChange = () => setTheme(settings.theme);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [ready, settings.theme]);
@@ -116,7 +110,7 @@ export default function App() {
   const [guest, setGuest] = useState(() => localStorage.getItem(GUEST_FLAG) === "1");
 
   useEffect(() => {
-    applyTheme(localStorage.getItem("gymtrack:theme") || "dark");
+    setTheme(localStorage.getItem("gymtrack:theme") || "dark");
     // Back closes the open sheet first, like any native app.
     const stopBack = onBackButton(() => {
       const open = [...document.querySelectorAll("dialog[open]")].pop();

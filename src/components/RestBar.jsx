@@ -38,17 +38,24 @@ export function RestBar() {
   }, [left, rest, settings.sound, stopRest]);
 
   if (!rest || (pathname !== "/add" && draft)) return null;
+  const pct = Math.max(0, Math.min(1, (rest.endsAt - now) / (rest.total * 1000))) * 100;
+  const face = (
+    <span className="flex h-full flex-col justify-center pl-4">
+      <span className="text-xs font-bold">{left > 0 ? "Rest" : "Rest over"}</span>
+      <span className="num text-[42px] leading-[0.95]">{left > 0 ? clock(left) : "Go"}</span>
+    </span>
+  );
   return (
-    <section aria-label="Rest timer" className="fixed inset-x-0 z-30 px-3 lg:left-60" style={{ bottom: draft ? "calc(var(--bottom) + 84px)" : "calc(var(--bottom) + 72px)" }}>
-      <div className="relative mx-auto flex max-w-lg items-center gap-1 overflow-hidden rounded-2xl border border-line bg-raised p-2 pl-4 shadow-xl">
-        <span className="absolute inset-y-0 left-0 bg-accent/20" style={{ width: `${Math.max(0, Math.min(1, (rest.endsAt - now) / (rest.total * 1000))) * 100}%` }} aria-hidden />
-        <p className="relative mr-auto" role="timer">
-          <span className="text-sm">{left > 0 ? "Rest " : "Rest over. "}</span>
-          <span className="num text-2xl">{left > 0 ? clock(left) : "Go"}</span>
-        </p>
-        <button className="relative min-h-[44px] rounded-xl px-3 text-sm font-bold hover:bg-surface" onClick={() => adjustRest(-15)} aria-label="15 seconds less">−15</button>
-        <button className="relative min-h-[44px] rounded-xl px-3 text-sm font-bold hover:bg-surface" onClick={() => adjustRest(15)} aria-label="15 seconds more">+15</button>
-        <button className="icon-btn relative" onClick={stopRest} aria-label="Skip rest"><X size={20} /></button>
+    <section aria-label="Rest timer" className="fixed inset-x-0 z-30 px-3 lg:left-60" style={{ bottom: draft ? "calc(var(--bottom) + 16px)" : "calc(var(--bottom) + 82px)" }}>
+      <div className="relative mx-auto h-[72px] max-w-lg overflow-hidden rounded-card bg-ink text-bg shadow-2xl">
+        <div className="h-full" role="timer">{face}</div>
+        {/* The same words in the other colours, uncovered as the rest runs down, so they stay readable on both halves. */}
+        <div className="absolute inset-0 bg-accent text-onaccent" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }} aria-hidden>{face}</div>
+        <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
+          <button className="num h-12 w-12 rounded-xl bg-bg text-lg text-ink transition active:scale-90" onClick={() => adjustRest(-15)} aria-label="15 seconds less">−15</button>
+          <button className="num h-12 w-12 rounded-xl bg-bg text-lg text-ink transition active:scale-90" onClick={() => adjustRest(15)} aria-label="15 seconds more">+15</button>
+          <button className="flex h-12 w-12 items-center justify-center rounded-xl bg-bg text-ink transition active:scale-90" onClick={stopRest} aria-label="Skip rest"><X size={22} /></button>
+        </div>
       </div>
     </section>
   );

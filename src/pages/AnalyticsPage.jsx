@@ -22,7 +22,7 @@ export default function Training() {
   return (
     <div className="space-y-4">
       <Choice label="Time range" className="grid grid-cols-3 gap-2" value={weeks} onChange={setWeeks} options={[[4, "4 weeks"], [8, "8 weeks"], [26, "6 months"]]} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 py-3 sm:grid-cols-4">
         <Stat label="Training days" value={total("days")} />
         <Stat label="Days a week" value={(total("days") / weeks).toFixed(1)} />
         <Stat label="Sets" value={total("sets").toLocaleString()} />

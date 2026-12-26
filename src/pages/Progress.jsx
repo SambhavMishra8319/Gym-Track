@@ -12,7 +12,7 @@ export default function Progress() {
   const View = VIEWS[tab];
   return (
     <>
-      <PageHeader title="Progress" />
+      <PageHeader title="Progress" plate={25} />
       <Tabs label="Progress" value={tab} onChange={(t) => setParams(t === "training" ? {} : { tab: t }, { replace: true })} tabs={[["training", "Training"], ["records", "Records"], ["body", "Body"], ["streaks", "Streaks"]]} />
       <View />
     </>

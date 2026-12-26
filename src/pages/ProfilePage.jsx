@@ -40,13 +40,13 @@ export default function ProfilePage() {
           <button className="min-h-[44px] text-sm font-bold text-accenttext" onClick={() => setName(profile.displayName || user.displayName || "")}>Change name</button>
         </div>
       </section>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         <Stat label="Workouts" value={workouts.length} />
         <Stat label="Lifted" value={compact(volumeIn(volume, unit))} unit={unit} />
         <Stat label="Weeks on goal" value={streaks(workouts, settings.weeklyGoal).weeks} />
         <Stat label="Badges" value={earned} />
       </div>
-      <nav className="card mt-4 !p-2" aria-label="More">{LINKS.map(([to, Icon, text]) => <Link key={to} to={to} className="row"><Icon size={20} className="text-muted" aria-hidden /><span className="flex-1 font-semibold">{text}</span><ChevronRight size={18} className="text-muted" aria-hidden /></Link>)}</nav>
+      <nav className="mt-8 [&>a]:rounded-none [&>a]:border-t [&>a]:border-line [&>a]:px-0 [&>a]:py-4" aria-label="More">{LINKS.map(([to, Icon, text]) => <Link key={to} to={to} className="row"><Icon size={20} className="text-muted" aria-hidden /><span className="flex-1 font-semibold">{text}</span><ChevronRight size={18} className="text-muted" aria-hidden /></Link>)}</nav>
       {name !== null && (
         <Sheet title="Change name" onClose={() => setName(null)}>
           <form onSubmit={(e) => { e.preventDefault(); saveProfile({ displayName: name.trim() }); setName(null); }}><Field label="Name"><input className="field" autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></Field><button className="btn-primary mt-4 w-full" disabled={!name.trim()}>Save</button></form>

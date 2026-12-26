@@ -8,7 +8,8 @@ module.exports = {
         ink: token("ink"), muted: token("muted"), accent: token("accent"), onaccent: token("onaccent"),
         accenttext: token("accenttext"), good: token("good"), bad: token("bad"),
       },
-      borderRadius: { card: "20px" },
+      // Cut like plates: firm corners, not pills.
+      borderRadius: { card: "10px", "2xl": "9px", xl: "7px", lg: "6px" },
     },
   },
   plugins: [],

@@ -11,23 +11,23 @@ export default function Streaks() {
   const s = useMemo(() => streaks(workouts, settings.weeklyGoal), [workouts, settings.weeklyGoal]);
   const badges = useMemo(() => achievements(workouts, settings.weeklyGoal), [workouts, settings.weeklyGoal]);
   const groups = [...new Set(badges.map((b) => b.group))];
-  const show = (v, u) => (u === "kg" ? `${compact(volumeIn(v, unit))} ${unit}` : `${v.toLocaleString()} ${v === 1 ? u.replace(/s$/, "") : u}`);
+  const show = (v, u) => (u === "kg" ? `${compact(volumeIn(v, unit))} ${unit}` : `${v.toLocaleString()} ${v === 1 ? u.replace(/^(\w+)s\b/, "$1") : u}`);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
         <Stat label="Weeks on goal" value={s.weeks} note={`Best: ${s.longestWeeks}`} />
         <Stat label="Days in a row" value={s.current} note={`Best: ${s.longest}`} />
         <Stat label="Training days" value={s.days} />
         <Stat label="Badges" value={badges.filter((b) => b.done).length} note={`of ${badges.length}`} />
       </div>
       <p className="mt-3 text-sm text-muted">A week counts when you reach your goal of {settings.weeklyGoal} days, so rest days never break it.</p>
-      <div className="mt-4"><StreakCalendar dates={s.dates} /></div>
+      <div className="mt-6"><StreakCalendar dates={s.dates} /></div>
       {groups.map((g) => {
         const list = badges.filter((b) => b.group === g);
         const next = list.find((b) => !b.done);
         return (
           <Section key={g} title={g}>
-            <div className="card">
+            <div>
               <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
                 {list.map((b) => (
                   <li key={b.id} className={`flex items-center gap-3 ${b.done ? "" : "text-muted"}`}>

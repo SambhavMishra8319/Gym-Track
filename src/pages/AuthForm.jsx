@@ -4,7 +4,7 @@ import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordRese
 import { Eye, EyeOff } from "lucide-react";
 import { auth, googleProvider, isConfigured } from "../firebase/config";
 import { Field } from "../components/ui";
-import { LoadedBarbell } from "../components/Barbell";
+import { HeroSleeve } from "../components/Barbell";
 import { APP } from "../config/app";
 import { isNative } from "../native";
 import { authMessage } from "../lib/authErrors";
@@ -48,9 +48,9 @@ export default function AuthForm({ mode, onGuest }) {
   };
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10" style={{ paddingTop: "calc(var(--top) + 24px)" }}>
-      <LoadedBarbell plates={[25, 20, 10]} unit="kg" />
-      <h1 className="title mt-7 text-4xl">{APP.name}</h1>
-      <p className="mt-2 text-lg text-muted">{APP.tagline}</p>
+      <HeroSleeve />
+      <h1 className="display mt-8">{APP.name}</h1>
+      <p className="mt-3 text-lg text-muted">{APP.tagline}</p>
       {!isConfigured ? <p className="card mt-7 text-muted">Accounts aren't set up in this build. You can still use the app on this device.</p> : (
         <>
           <form className="mt-7 space-y-4" onSubmit={submit}>

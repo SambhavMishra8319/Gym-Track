@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowUp, Check, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
 import { Field, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
@@ -45,12 +45,12 @@ export default function Templates() {
 
   return (
     <>
-      <PageHeader title="Plans" sub="Follow a program, or build your own." />
+      <PageHeader title="Plans" plate={20} sub="Follow a program, or build your own." />
 
       <Section title="Your plans" className="!mt-0" action={<button className="flex min-h-[44px] items-center gap-1 text-sm font-bold text-accenttext" onClick={() => setEdit({ name: "", day: "", exercises: [] })}><Plus size={18} aria-hidden /> New plan</button>}>
         {templates.length ? (
-          <div className="grid gap-3 sm:grid-cols-2">{templates.map((p) => <PlanCard key={p.id} plan={p} onOpen={() => setView({ ...p, own: true })} />)}</div>
-        ) : <p className="card text-muted">Make a plan from scratch, or open one below and copy it to change anything.</p>}
+          <ul className="list grid gap-x-10 sm:grid-cols-2">{templates.map((p) => <li key={p.id}><PlanCard plan={p} onOpen={() => setView({ ...p, own: true })} /></li>)}</ul>
+        ) : <p className="text-muted">Make a plan from scratch, or open one below and copy it to change anything.</p>}
       </Section>
 
       <Section title="Programs">
@@ -62,7 +62,7 @@ export default function Templates() {
           {settings.program === current.id ? <p className="text-sm font-semibold text-accenttext">This is your program</p>
             : <button className="btn-soft !min-h-[44px] text-sm" onClick={() => { saveSettings({ program: current.id, weeklyGoal: current.days }); toast(`${current.name} is now your program. Weekly goal: ${current.days} days.`); }}>Follow this program</button>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">{list.map((p) => <PlanCard key={p.id} plan={p} onOpen={() => setView(p)} />)}</div>
+        <ul className="list grid gap-x-10 sm:grid-cols-2">{list.map((p) => <li key={p.id}><PlanCard plan={p} onOpen={() => setView(p)} /></li>)}</ul>
       </Section>
 
       {view && !edit && (
@@ -90,10 +90,13 @@ export default function Templates() {
 }
 
 const PlanCard = ({ plan, onOpen }) => (
-  <button className="card block w-full text-left transition hover:bg-raised" onClick={onOpen}>
-    <span className="text-sm text-muted">{Number.isInteger(plan.day) ? DAYS[plan.day] : "Any day"}</span>
-    <span className="title mt-0.5 block text-lg">{plan.name}</span>
-    <span className="mt-1 block text-sm text-muted">{plan.exercises.length} exercises, about {planMinutes(plan)} min</span>
+  <button className="group flex w-full items-center gap-4 py-4 text-left" onClick={onOpen}>
+    <span className="min-w-0 flex-1">
+      <span className="text-sm font-bold text-accenttext">{Number.isInteger(plan.day) ? DAYS[plan.day] : "Any day"}</span>
+      <span className="title mt-1 block text-[22px] group-hover:text-accenttext">{plan.name}</span>
+      <span className="mt-1.5 block text-sm text-muted">{plan.exercises.length} exercises, about {planMinutes(plan)} min</span>
+    </span>
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-onaccent transition group-active:scale-90" aria-hidden><ArrowRight size={20} /></span>
   </button>
 );
 
