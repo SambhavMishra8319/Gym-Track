@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { ArrowLeft, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PlateFace } from "./Barbell";
+import { calm, useDrag, useTilt, useTween } from "../lib/motion";
 
 /* ---------- Toasts and confirmations ---------- */
 const FeedbackContext = createContext(null);
@@ -56,6 +57,21 @@ export function Sheet({ title, onClose, children }) {
     if (document.activeElement?.getAttribute("aria-label") === "Close") el.focus({ preventScroll: true });
     return () => el.close();
   }, []);
+  // Pull the sheet down by its title to close it.
+  const drag = useDrag({
+    axis: "y",
+    onMove: (px) => { ref.current.style.transform = `translateY(${Math.max(0, px)}px)`; },
+    onEnd: (px) => {
+      const el = ref.current;
+      el.style.transition = "transform 0.2s ease-out";
+      const closing = px > 110;
+      el.style.transform = closing ? "translateY(100%)" : "";
+      setTimeout(() => {
+        if (closing) onClose();
+        el.style.transition = el.style.transform = ""; // also when the sheet decided to stay open
+      }, calm() ? 0 : 200);
+    },
+  });
   return (
     <dialog
       ref={ref}
@@ -70,7 +86,8 @@ export function Sheet({ title, onClose, children }) {
       onClick={(e) => e.target === ref.current && onClose()}
     >
       <div className="p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="relative -mx-5 -mt-5 mb-4 flex cursor-grab touch-none items-center justify-between gap-3 px-5 pt-6" {...drag}>
+          <span className="absolute left-1/2 top-2.5 h-1.5 w-11 -translate-x-1/2 rounded-full bg-line sm:hidden" aria-hidden />
           <h2 id={id} className="title text-2xl">{title}</h2>
           <button className="icon-btn -mr-2" onClick={onClose} aria-label="Close"><X size={22} /></button>
         </div>
@@ -114,7 +131,7 @@ export function PageHeader({ title, sub, back, plate, action, children }) {
 }
 
 export const FloodBackground = ({ plate }) => (
-  <div className="flood-bg flood-in" aria-hidden>{plate && <div className="plate-face"><PlateFace kg={plate} /></div>}</div>
+  <div className="flood-bg flood-in" aria-hidden>{plate && <div className="plate-face"><div className="roll-in"><PlateFace kg={plate} /></div></div>}</div>
 );
 
 export function Section({ title, action, children, className = "" }) {
@@ -138,10 +155,13 @@ export const Empty = ({ icon: Icon, title, body, children }) => (
   </div>
 );
 
+/** A number that runs up to its value. format turns the number into text. */
+export const Count = ({ value, format = (v) => Math.round(v).toLocaleString() }) => format(useTween(value));
+
 export const Stat = ({ label, value, unit, note }) => (
   <div className="min-w-0 border-t-[3px] border-ink pt-2.5">
     <p className="num text-[40px] leading-none">
-      {value}
+      {typeof value === "number" ? <Count value={value} /> : value}
       {unit && <span className="ml-1 text-lg text-muted">{unit}</span>}
     </p>
     <p className="mt-1.5 text-sm font-semibold leading-tight">{label}</p>
@@ -149,12 +169,26 @@ export const Stat = ({ label, value, unit, note }) => (
   </div>
 );
 
+const WAVE = "M0 10 Q25 -4 50 6 T100 6 T150 6 T200 6 V10 Z";
+/** Liquid in a tile: always moving a little, sloshes when the amount changes, stays level when the phone tilts. */
+function Liquid({ pct, color }) {
+  const ref = useRef();
+  useTilt(ref);
+  return (
+    <span ref={ref} className="tank-fill" style={{ height: `${pct}%`, opacity: pct > 0 ? 1 : 0 }} aria-hidden>
+      <span key={pct} className="slosh absolute inset-x-0 -bottom-16 top-0 block" style={{ background: color, transformOrigin: "50% 0" }}>
+        {["wave-slow opacity-50", "wave"].map((c) => <svg key={c} className={c} viewBox="0 0 200 10" preserveAspectRatio="none"><path d={WAVE} fill={color} /></svg>)}
+      </span>
+    </span>
+  );
+}
+
 /** A tile that fills from the bottom as the day's goal gets closer. */
 export function Tank({ label, value, unit, note, now, max, fill, children, className = "" }) {
   const pct = max > 0 ? Math.min(100, (now / max) * 100) : 0;
   return (
     <section className={`tank ${className}`} aria-label={label}>
-      <span className="tank-fill" style={{ height: `${pct}%`, background: `var(--tank-${fill})` }} aria-hidden />
+      <Liquid pct={pct} color={`var(--tank-${fill})`} />
       <h2 className="font-bold">{label}</h2>
       <p className="num mt-1 text-5xl leading-none">{value}<span className="text-xl"> {unit}</span></p>
       <p className="mt-1.5 text-sm">{note}</p>
@@ -226,7 +260,7 @@ export function Meter({ value, max, color = "rgb(var(--accent))", label }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)} className="h-2.5 overflow-hidden rounded-[3px] bg-raised">
-      <div className="h-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+      <div className="grow-right h-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
 }

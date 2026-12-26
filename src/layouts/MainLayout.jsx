@@ -27,9 +27,10 @@ const SideLink = ({ item: [to, Icon, text] }) => (
     <Icon size={20} aria-hidden /> {text}
   </NavLink>
 );
-// The tab bar is a barbell: the section you are in is the plate that's loaded on it.
+// The tab bar is a barbell: the section you are in is the plate that's loaded on it, and it slides along to the next one.
+const SLOTS = ["/", "/templates", "/add", "/diet", "/progress"];
 const TabLink = ({ item: [to, Icon, text] }) => (
-  <NavLink to={to} end={to === "/"} className={({ isActive }) => `relative mx-0.5 flex h-[60px] flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-transform duration-200 active:scale-95 ${isActive ? "-translate-y-3 bg-accent text-onaccent" : "text-muted"}`}>
+  <NavLink to={to} end={to === "/"} className={({ isActive }) => `relative mx-0.5 flex h-[60px] flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-transform duration-200 active:scale-95 ${isActive ? "-translate-y-3 text-onaccent" : "text-muted"}`}>
     <Icon size={22} aria-hidden /> {text}
   </NavLink>
 );
@@ -39,6 +40,13 @@ export default function MainLayout({ children }) {
   const { draft, rest } = useSession();
   const { pathname } = useLocation();
   const main = useRef();
+  const slot = SLOTS.indexOf(pathname);
+  // Pages come in from the side their tab is on.
+  const move = useRef({ slot, pathname, from: "" });
+  if (move.current.pathname !== pathname) {
+    const was = move.current.slot;
+    move.current = { slot, pathname, from: slot < 0 || was < 0 ? "" : slot > was ? "page-right" : "page-left" };
+  }
   const training = pathname === "/add";
   const focusMode = training && draft; // no tab bar while lifting: fewer mis-taps, more room
 
@@ -69,7 +77,7 @@ export default function MainLayout({ children }) {
 
       <main id="main" ref={main} tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 sm:px-6" style={{ paddingTop: "calc(var(--top) + 20px)", paddingBottom: focusMode ? "calc(var(--bottom) + 110px)" : "calc(var(--bottom) + 150px)" }}>
         {failed && <p role="alert" className="mb-4 rounded-2xl bg-bad/15 px-4 py-3 text-sm text-bad">Some of your data couldn't be loaded. Check your connection, then reopen the app.</p>}
-        <div key={pathname} className="page-in">{children}</div>
+        <div key={pathname} className={move.current.from || "page-in"}>{children}</div>
       </main>
 
       {!training && (draft || rest) && (
@@ -86,7 +94,10 @@ export default function MainLayout({ children }) {
       {!focusMode && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 bg-surface lg:hidden" style={{ paddingBottom: "var(--bottom)" }}>
           <span className="absolute inset-x-0 -top-1.5 h-1.5 bg-[#98a2b0]" aria-hidden />
-          <div className="mx-auto grid h-[70px] max-w-md grid-cols-5 items-center px-2">
+          <div className="relative mx-auto grid h-[70px] max-w-md grid-cols-5 items-center px-2">
+            <span className="absolute inset-y-0 left-2 flex items-center transition-transform duration-[380ms] ease-[cubic-bezier(0.25,1.25,0.4,1)]" style={{ width: "calc((100% - 16px) / 5)", transform: `translateX(${Math.max(0, slot) * 100}%)` }} aria-hidden>
+              <span className={`mx-0.5 h-[60px] flex-1 rounded-2xl bg-accent transition duration-200 ${slot < 0 || slot === 2 ? "scale-y-0" : "-translate-y-3"}`} />
+            </span>
             {NAV.slice(0, 2).map((item) => <TabLink key={item[0]} item={item} />)}
             <Link to="/add" aria-label={draft ? "Resume workout" : "Start workout"} className="relative mx-auto flex h-[60px] w-[60px] -translate-y-3 items-center justify-center rounded-full bg-ink text-bg transition active:scale-90">
               <span className="absolute inset-1.5 rounded-full border-2 border-bg/30" aria-hidden />

@@ -3,9 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, Calculator, Check, ChevronDown, LineChart, Minus, MoreHorizontal, Plus, Repeat, RotateCcw, Trash2, Trophy } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
-import { Field, FloodBackground, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
+import { Count, Field, FloodBackground, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
 import { ExercisePicker } from "../components/ExercisePicker";
 import { PlateCalculator } from "../components/PlateCalculator";
+import { RecordBurst } from "../components/RecordBurst";
 import { SideLoad } from "../components/Barbell";
 import { bestOf, buildHistory, FIELDS, findRecords, formatSet, hasValues, recordKind, suggestNext, summarize } from "../lib/training";
 import { clock, relativeDay, todayKey } from "../lib/dates";
@@ -93,6 +94,12 @@ function LiveWorkout({ onFinished }) {
   const [menu, setMenu] = useState(null);
   const [plates, setPlates] = useState(null);
   const [finishing, setFinishing] = useState(false);
+  const [record, setRecord] = useState(null);
+  useEffect(() => {
+    if (!record) return;
+    const t = setTimeout(() => setRecord(null), 2100);
+    return () => clearTimeout(t);
+  }, [record]);
   const editing = Boolean(draft.editing);
   useEffect(() => (settings.keepAwake && !editing ? keepAwake() : undefined), [settings.keepAwake, editing]);
 
@@ -131,7 +138,10 @@ function LiveWorkout({ onFinished }) {
     if (ex.type === "strength" && !filled.reps) return toast("Enter your reps first.", "bad");
     patchExercise(ex.id, (e) => ({ sets: e.sets.map((s, i) => (i === index ? { ...s, ...filled, done: true } : s)) }));
     primeSound();
-    buzz();
+    const kg = toKg(filled.weight, unit);
+    const isRecord = ex.type === "strength" && !editing && recordKind({ ...set, ...filled, weight: kg }, bestOf(history.get(normalizeExerciseName(ex.name))));
+    if (isRecord) setRecord({ id: set.id, name: ex.name, text: formatSet({ ...filled, weight: kg }, "strength", unit) });
+    buzz(isRecord ? "success" : "light");
     if (settings.autoRest && !editing && doneCount + 1 < allSets.length) startRest(settings.restSeconds);
   };
 
@@ -191,6 +201,7 @@ function LiveWorkout({ onFinished }) {
       <button className={`${draft.exercises.length ? "btn-soft" : "btn-primary"} mt-4 w-full`} onClick={() => setPicker("add")}><Plus size={20} aria-hidden /> Add exercise</button>
       <button className="mt-4 min-h-[48px] w-full font-semibold text-bad" onClick={quit}>{editing ? "Drop changes" : "Discard workout"}</button>
 
+      {record && <RecordBurst key={record.id} name={record.name} text={record.text} />}
       {picker && <ExercisePicker title={picker === "add" ? "Add exercise" : "Swap for"} onPick={pick} onClose={() => setPicker(null)} />}
       {plates !== null && <Sheet title="Plate calculator" onClose={() => setPlates(null)}><PlateCalculator initial={plates} /></Sheet>}
 
@@ -292,7 +303,7 @@ function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch 
           const hints = hintsFor(i);
           const record = set.done && ex.type === "strength" ? recordKind({ ...set, weight: toKg(set.weight, unit) }, best) : null;
           return (
-            <div key={set.id} className={`set-grid -mx-1 rounded-xl mb-0.5 px-1 py-1 transition-colors duration-200 ${set.done ? "bg-accent text-onaccent" : ""}`} style={cols}>
+            <div key={set.id} className={`set-grid -mx-1 rounded-xl mb-0.5 px-1 py-1 transition-colors duration-200 ${set.done ? "set-done bg-accent text-onaccent" : ""}`} style={cols}>
               <button className={`num h-12 rounded-xl text-center text-lg ${set.done ? "" : set.warmup ? "text-accenttext" : "text-muted"}`} aria-pressed={Boolean(set.warmup)} aria-label={`Warm-up, set ${i + 1}`}
                 onClick={() => patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, warmup: !s.warmup } : s)) }))}>
                 {record ? <Trophy size={18} className="mx-auto" role="img" aria-label={record === "weight" ? "Heaviest ever" : "Best estimated max"} /> : set.warmup ? "W" : i + 1}
@@ -356,7 +367,7 @@ function Finished({ workout }) {
         <h1 className="display">Workout saved</h1>
         <p className="mt-3 text-lg font-semibold">{workout.name ? `${workout.name}. ` : ""}That's number {workouts.length}.</p>
         <dl className="mt-7 grid grid-cols-3 gap-4">
-          {[["Minutes", minutes || "–"], ["Sets", s.sets], [`Lifted, ${unit}`, s.volume ? compact(volumeIn(s.volume, unit)) : "–"]].map(([k, v]) => (
+          {[["Minutes", minutes || "–"], ["Sets", <Count key="s" value={s.sets} />], [`Lifted, ${unit}`, s.volume ? <Count key="v" value={volumeIn(s.volume, unit)} format={compact} /> : "–"]].map(([k, v]) => (
             <div key={k} className="flex flex-col-reverse justify-end border-t-[3px] border-onaccent pt-2"><dt className="mt-1 text-sm font-bold">{k}</dt><dd className="num text-5xl leading-none">{v}</dd></div>
           ))}
         </dl>

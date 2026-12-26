@@ -78,6 +78,16 @@ const scenarios = {
     const worker = await p.browser().waitForTarget((t) => t.type() === "service_worker" && t.browserContext() === p.browserContext()); const cdp = await worker.createCDPSession(); await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await go("/progress?tab=records"); await see("Flat Bench Press"); await go("/tools"); await see("Plate calculator");
   }, ignore: /ERR_INTERNET_DISCONNECTED|ERR_FAILED/ },
+  "swipe weeks, pull out a plate, pull a sheet shut, big rest timer": { data: seed(), fn: async ({ p, tap, see, unseen, go }) => {
+    const pull = async (selector, dx, dy) => {
+      const [x, y] = await p.$eval(selector, (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 3, r.y + r.height / 2]; });
+      const t = await p.touchscreen.touchStart(x, y); for (const k of [0.3, 0.7, 1]) await t.move(x + dx * k, y + dy * k); await t.end(); await sleep(500);
+    };
+    await go("/"); await see("This week"); await sleep(900); await pull(".touch-pan-y", 120, 0); await see("Last week"); assert.equal(await p.$('[aria-expanded="true"]'), null, "a swipe must not count as a tap");
+    await tap("Tuesday"); await see("Open workout"); await pull(".touch-pan-y", -120, 0); await see("This week"); await unseen("Open workout"); await pull(".touch-pan-y", -120, 0); await see("This week"); await tap("Previous week"); await see("Last week");
+    await go("/templates"); await tap("Monday Chest + Triceps A"); await pull("dialog h2", 0, 60); assert.ok(await p.$("dialog[open]"), "a short pull springs back"); await pull("dialog h2", 0, 180); assert.equal(await p.$("dialog[open]"), null);
+    await tap("Monday Chest + Triceps A"); await tap("Start workout"); await tap("Set 1 done"); await see("New best"); await tap("Show the rest timer"); await see("Flat Bench Press, set 2"); await tap("15 seconds more"); await p.keyboard.press("Escape"); await sleep(300); assert.equal(await p.$("dialog[open]"), null); await tap("Show the rest timer"); await tap("Skip rest"); await sleep(200); assert.equal(await p.$("dialog[open], section[aria-label='Rest timer']"), null);
+  } },
   "keyboard and old links": { data: seed(), width: 1280, height: 860, fn: async ({ p, tap, go }) => {
     await go("/"); await tap("Add goal"); assert.ok(await p.$("dialog[open]")); await p.keyboard.press("Escape"); await sleep(250); assert.equal(await p.$("dialog[open]"), null);
     await go("/pr"); await until(() => p.url().includes("tab=records"), "redirect"); await p.focus('[role="tab"][aria-selected="true"]'); await p.keyboard.press("ArrowRight"); await until(() => p.url().includes("tab=body"), "arrow key moves tab");

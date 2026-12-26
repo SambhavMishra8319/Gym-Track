@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, Plus, Target, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Plus, Target, Trash2 } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
-import { Field, FloodBackground, Section, Sheet, Tank, useConfirm } from "../components/ui";
+import { Count, Field, FloodBackground, Section, Sheet, Tank, useConfirm } from "../components/ui";
 import { Avatar } from "../components/Avatar";
 import { WeekRack } from "../components/Barbell";
 import { WorkoutRow } from "../components/WorkoutRow";
-import { streaks, summarize, weeklyTotals } from "../lib/training";
+import { formatSet, parseWeight, streaks, summarize, typeOf, weeklyTotals } from "../lib/training";
 import { addDays, formatDate, todayKey, weekStart } from "../lib/dates";
 import { compact, volumeIn } from "../lib/units";
 import { planForDay, planMinutes } from "../lib/plan";
@@ -27,11 +27,18 @@ export default function Home() {
   const totals = getDailyTotals(food.meals);
   const { targets } = settings;
   const name = (profile.displayName || user.displayName || "").split(" ")[0];
-  const monday = weekStart(today);
+  const [weeksBack, setWeeksBack] = useState(0);
+  const [turn, setTurn] = useState(0); // which way the plates slide in
+  const [picked, setPicked] = useState(null);
+  const monday = addDays(weekStart(today), -7 * weeksBack);
+  const go = (by) => { setWeeksBack((n) => Math.max(0, n + by)); setTurn(-by); setPicked(null); };
   const rack = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((date) => {
     const done = workouts.filter((w) => w.date === date);
-    return { date, id: done[0]?.id, name: done[0]?.name || done[0]?.exercises?.[0]?.name || "Workout", volume: done.reduce((sum, w) => sum + summarize(w).volume, 0) };
+    return { date, id: done[0]?.id, workout: done[0], name: done[0]?.name || done[0]?.exercises?.[0]?.name || "Workout", volume: done.reduce((sum, w) => sum + summarize(w).volume, 0) };
   }), [workouts, monday]);
+  const days = rack.filter((d) => d.id).length;
+  const lifted = rack.reduce((sum, d) => sum + d.volume, 0);
+  const peek = rack.find((d) => d.date === picked)?.workout;
 
   return (
     <>
@@ -44,12 +51,17 @@ export default function Home() {
       </header>
 
       <section aria-label="This week">
-        <WeekRack days={rack} today={today} />
+        <WeekRack days={rack} today={today} turn={turn} picked={picked} onPick={setPicked} onBack={() => go(1)} onNext={weeksBack ? () => go(-1) : undefined}
+          label={weeksBack === 0 ? "This week" : weeksBack === 1 ? "Last week" : `${formatDate(monday, { day: "numeric", month: "short" })} to ${formatDate(addDays(monday, 6), { day: "numeric", month: "short" })}`} />
+        {peek ? <PeekWorkout key={peek.id} workout={peek} /> : (
+        <div key={monday} className="peek min-h-[132px]">
         <div className="mt-6 flex items-end justify-between gap-4">
-          <p className="num text-7xl leading-[0.8]">{s.thisWeek}<span className="text-3xl text-muted"> of {settings.weeklyGoal} days</span></p>
-          {s.weeks > 0 && <p className="shrink-0 text-right text-sm leading-tight text-muted"><span className="num block text-3xl leading-none text-ink">{s.weeks}</span>{s.weeks === 1 ? "week" : "weeks"} on goal</p>}
+          <p className="num text-7xl leading-[0.8]">{days}<span className="text-3xl text-muted"> of {settings.weeklyGoal} days</span></p>
+          {weeksBack === 0 && s.weeks > 0 && <p className="shrink-0 text-right text-sm leading-tight text-muted"><span className="num block text-3xl leading-none text-ink">{s.weeks}</span>{s.weeks === 1 ? "week" : "weeks"} on goal</p>}
         </div>
-        <p className="mt-4 text-muted">{left <= 0 ? "Goal reached. Everything from here is extra." : `${left} more ${left === 1 ? "plate" : "plates"} to load the bar this week.`}</p>
+        <p className="mt-4 text-muted">{weeksBack ? (days ? `${compact(volumeIn(lifted, unit))} ${unit} lifted that week.` : "Nothing logged that week.") : left <= 0 ? "Goal reached. Everything from here is extra." : `${left} more ${left === 1 ? "plate" : "plates"} to load the bar this week.`}</p>
+        </div>
+        )}
       </section>
 
       <section className="flood mt-8 py-8" aria-label="Today's plan">
@@ -73,11 +85,11 @@ export default function Home() {
 
       <div className="mt-8 grid grid-cols-2 gap-3">
         <Link to="/diet" className="grid rounded-card transition active:scale-[0.98]">
-          <Tank label="Food today" fill="food" value={totals.calories.toLocaleString()} unit="kcal" now={totals.calories} max={targets.calories} note={`of ${targets.calories.toLocaleString()}`}>
+          <Tank label="Food today" fill="food" value={<Count value={totals.calories} />} unit="kcal" now={totals.calories} max={targets.calories} note={`of ${targets.calories.toLocaleString()}`}>
             <p className="text-sm font-semibold">{Math.round(totals.protein)} of {targets.protein} g protein</p>
           </Tank>
         </Link>
-        <Tank label="Water" fill="water" value={(food.water || 0).toFixed(2).replace(/0$/, "")} unit="L" now={food.water || 0} max={targets.water} note={`of ${targets.water} L`}>
+        <Tank label="Water" fill="water" value={<Count value={food.water || 0} format={(v) => v.toFixed(2).replace(/0$/, "")} />} unit="L" now={food.water || 0} max={targets.water} note={`of ${targets.water} L`}>
           <button className="btn w-full !min-h-[44px] whitespace-nowrap bg-ink !px-2 text-sm text-bg" onClick={() => save("diet", { date: today, water: Math.round(((food.water || 0) + 0.25) * 100) / 100 }, today)}><Plus size={18} aria-hidden /> Add 250 ml</button>
         </Tank>
       </div>
@@ -93,6 +105,25 @@ export default function Home() {
         ) : <p className="text-muted">Your first workout will show up here. Start today's plan, or an empty workout, and tick off sets as you go.</p>}
       </Section>
     </>
+  );
+}
+
+/** What was on the plate you pulled out. */
+function PeekWorkout({ workout: w }) {
+  const { unit } = useStore();
+  const s = summarize(w);
+  return (
+    <div className="peek mt-5 min-h-[132px]">
+      <h2 className="title text-2xl">{w.name || "Workout"}</h2>
+      <p className="mt-1.5 text-sm text-muted">{[formatDate(w.date, { weekday: "long", day: "numeric", month: "short" }), w.durationSec > 60 && `${Math.round(w.durationSec / 60)} min`, s.volume > 0 && `${compact(volumeIn(s.volume, unit))} ${unit}`].filter(Boolean).join(" · ")}</p>
+      <ul className="mt-3 text-sm font-semibold">
+        {(w.exercises || []).slice(0, 4).map((e, i) => {
+          const best = [...(e.sets || [])].filter((x) => !x.warmup).sort((a, b) => parseWeight(b.weight) - parseWeight(a.weight))[0];
+          return <li key={i} className="flex items-baseline justify-between gap-3 border-t border-line py-1.5"><span className="truncate">{e.name}</span><span className="num shrink-0 text-lg">{best ? formatSet(best, typeOf(e), unit) : "–"}</span></li>;
+        })}
+      </ul>
+      <Link className="btn-soft mt-3 w-full" to={`/history/${w.id}`}>Open workout <ArrowRight size={18} aria-hidden /></Link>
+    </div>
   );
 }
 

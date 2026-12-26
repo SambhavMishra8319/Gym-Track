@@ -1,7 +1,8 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { formatDate } from "../lib/dates";
+import { useDrag } from "../lib/motion";
 
 // The loaded bar. On Home it shows the week (one pair of plates per training day); in the plate
 // calculator it shows real plates. Colours follow competition plates: 25 red, 20 blue, 15 yellow, 10 green.
@@ -102,14 +103,36 @@ const Sleeve = () => (
 /**
  * The week as a loaded bar. A training day is a plate with that workout's name on its edge, taller the more was
  * lifted. days: [{ date, name, id, volume }] Monday first; id is empty on days without a workout.
+ * Swipe for other weeks, tap a plate to pull it out and see what's on it.
  */
-export function WeekRack({ days, today }) {
+export function WeekRack({ days, today, label: title, picked, onPick, onBack, onNext, turn }) {
+  const plates = useRef();
+  const drag = useDrag({
+    axis: "x",
+    // Pulling past this week stretches a little and springs back.
+    onMove: (px) => { plates.current.style.transform = `translateX(${px < 0 && !onNext ? px / 5 : px}px)`; },
+    onEnd: (px) => {
+      const el = plates.current;
+      el.style.transition = "transform 0.25s ease-out";
+      el.style.transform = "";
+      setTimeout(() => { el.style.transition = ""; }, 250);
+      if (px > 60) onBack();
+      else if (px < -60) onNext?.();
+    },
+  });
   const top = Math.max(1, ...days.map((d) => d.volume));
   let loaded = 0;
   return (
-    <div className="relative -mx-4 overflow-hidden pl-7 pr-4 sm:mx-0">
+    <div>
+      <div className="-mx-3 mb-1 flex items-center justify-between">
+        <button className="icon-btn" aria-label="Previous week" onClick={onBack}><ChevronLeft size={22} /></button>
+        <p className="font-bold" aria-live="polite">{title}</p>
+        <button className="icon-btn" aria-label="Next week" disabled={!onNext} onClick={onNext}><ChevronRight size={22} /></button>
+      </div>
+    <div className="relative -mx-4 touch-pan-y select-none overflow-clip pl-7 pr-4 sm:mx-0" {...drag}>
       <div className="absolute left-0 right-4 top-0 h-[232px] sm:h-[280px]" aria-hidden><Sleeve /></div>
-      <ol className="relative flex h-[232px] items-center gap-1 sm:h-[280px] sm:gap-1.5">
+      <div ref={plates}>
+      <ol key={days[0].date} className={`${turn > 0 ? "week-next" : turn < 0 ? "week-back" : ""} relative flex h-[232px] items-center gap-1 sm:h-[280px] sm:gap-1.5`}>
         {days.map((d) => {
           const label = formatDate(d.date, { weekday: "long" });
           if (!d.id) {
@@ -126,17 +149,19 @@ export function WeekRack({ days, today }) {
           const i = loaded++;
           const [background, color] = RACK[i % RACK.length];
           return (
-            <li key={d.date} className="rack-plate flex h-full flex-1 items-center justify-center" style={{ animationDelay: `${i * 90}ms` }}>
-              <Link to={`/history/${d.id}`} aria-label={`${label}: ${d.name}`} className="flex w-full max-w-[84px] items-center justify-center overflow-hidden rounded-[7px] transition active:scale-95" style={{ height: `${66 + 34 * (d.volume / top)}%`, background, color, boxShadow: edge }}>
+            <li key={d.date} className={`${turn ? "" : "rack-plate"} flex h-full flex-1 items-center justify-center`} style={{ animationDelay: `${i * 90}ms` }}>
+              <button aria-expanded={picked === d.date} aria-label={`${label}: ${d.name}`} onClick={() => onPick(picked === d.date ? null : d.date)} className={`flex w-full max-w-[84px] items-center justify-center overflow-hidden rounded-[7px] transition duration-300 active:scale-95 ${picked === d.date ? "-translate-y-1.5 scale-[1.04]" : picked ? "brightness-75 saturate-50" : ""}`} style={{ height: `${62 + 30 * (d.volume / top)}%`, background, color, boxShadow: edge }}>
                 <span className="num max-h-[88%] truncate text-[19px] leading-none sm:text-2xl" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}>{d.name}</span>
-              </Link>
+              </button>
             </li>
           );
         })}
       </ol>
+      </div>
       <div className="flex gap-1 pt-2 text-center text-sm font-semibold text-muted sm:gap-1.5" aria-hidden>
         {days.map((d) => <span key={d.date} className={`flex-1 ${d.date === today ? "text-ink" : ""}`}>{formatDate(d.date, { weekday: "narrow" })}</span>)}
       </div>
+    </div>
     </div>
   );
 }
@@ -164,7 +189,7 @@ export function SideLoad({ plates, unit }) {
     <span className="relative flex h-11 shrink-0 items-center gap-[2px] px-3" aria-hidden>
       <span className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-r-sm bg-[#98a2b0]" />
       <span className="absolute left-1.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-sm bg-[#c3cad4]" />
-      {plates.map((p, i) => <span key={i} className="relative rounded-[2px]" style={{ background: styles[p][0], height: styles[p][1] * 0.42, width: Math.max(4, styles[p][2] * 0.6) }} />)}
+      {plates.map((p, i) => <span key={`${plates.join()}-${i}`} className="load-in relative rounded-[2px]" style={{ animationDelay: `${i * 70}ms`, background: styles[p][0], height: styles[p][1] * 0.42, width: Math.max(4, styles[p][2] * 0.6) }} />)}
     </span>
   );
 }

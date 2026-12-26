@@ -114,7 +114,7 @@ export function Plot({ points, kind = "line", format = (v) => String(v), label, 
             const h = Math.max(0, base - y(p.value));
             const r = Math.min(4, h);
             const [l, t] = [x(i) - barW / 2, base - h];
-            return h > 0 && <path key={i} fill="var(--c1)" opacity={a === null || a === i ? 1 : 0.45} d={`M${l},${base}V${t + r}Q${l},${t} ${l + r},${t}H${l + barW - r}Q${l + barW},${t} ${l + barW},${t + r}V${base}Z`} />;
+            return h > 0 && <path key={`${n}-${i}`} className="grow-up" style={{ animationDelay: `${Math.min(i * 40, 500)}ms` }} fill="var(--c1)" opacity={a === null || a === i ? 1 : 0.45} d={`M${l},${base}V${t + r}Q${l},${t} ${l + r},${t}H${l + barW - r}Q${l + barW},${t} ${l + barW},${t + r}V${base}Z`} />;
           })}
           {target ? (
             <line x1={left} x2={width - right} y1={y(target)} y2={y(target)} stroke="rgb(var(--muted))" strokeWidth="1.5" strokeDasharray="6 4" />
@@ -122,7 +122,7 @@ export function Plot({ points, kind = "line", format = (v) => String(v), label, 
           {!bar && (
             <>
               {n > 1 && <path d={`${path}L${x(n - 1)},${base}L${x(0)},${base}Z`} fill="var(--c1)" opacity="0.1" />}
-              <path d={path} fill="none" stroke="var(--c1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              <path key={path.length} className="draw" pathLength="1" d={path} fill="none" stroke="var(--c1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
               {a !== null && <line x1={x(a)} x2={x(a)} y1={top} y2={base} stroke="rgb(var(--muted))" />}
               <circle cx={x(a ?? n - 1)} cy={y(points[a ?? n - 1].value)} r="5" fill="var(--c1)" stroke="rgb(var(--surface))" strokeWidth="2" />
             </>
@@ -148,7 +148,7 @@ export function BarList({ rows, unit }) {
       {rows.map((r) => (
         <li key={r.name} className="grid grid-cols-[84px_1fr_auto] items-center gap-3 text-sm">
           <span className="truncate">{r.name}</span>
-          <span className="h-4"><span className="block h-full rounded-r-[3px]" style={{ width: `${(r.value / max) * 100}%`, background: "var(--c1)" }} /></span>
+          <span className="h-4"><span className="grow-right block h-full rounded-r-[3px]" style={{ width: `${(r.value / max) * 100}%`, background: "var(--c1)" }} /></span>
           <span className="tabular-nums">{r.value}<span className="sr-only"> {unit}</span></span>
         </li>
       ))}

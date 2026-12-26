@@ -93,8 +93,9 @@
   @media (min-width: 1024px) { .plate-face { right: 150px; } }
 
   /* A tile that fills up from the bottom. */
-  .tank { @apply relative isolate flex min-h-[176px] flex-col overflow-hidden rounded-card bg-surface p-4; }
-  .tank-fill { @apply absolute inset-x-0 bottom-0 -z-10; transition: height 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+  .tank { @apply relative isolate flex min-h-[176px] flex-col overflow-hidden rounded-card bg-surface p-4; overflow: clip; } /* clip: focusing a button must not scroll the liquid into view */
+  .tank-fill { @apply absolute -inset-x-6 bottom-0 -z-10; transition: height 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2); transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 0; }
+  .wave, .wave-slow { @apply absolute bottom-full left-0 block h-2.5; width: 200%; }
 
   /* One set in a workout: number, last time, inputs, tick. */
   .set-grid { @apply grid items-center gap-2; grid-template-columns: 36px minmax(0, 1fr) repeat(var(--fields), minmax(58px, 76px)) 48px; }
@@ -112,6 +113,9 @@ dialog.sheet {
   max-height: 92dvh;
   padding-bottom: var(--bottom);
 }
+/* The rest timer, filling the screen. */
+dialog.dial { @apply m-0 h-full max-h-none w-full max-w-none bg-accent p-0 text-onaccent; }
+
 dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
 @media (min-width: 640px) { dialog.sheet { @apply my-auto rounded-[14px]; } }
 
@@ -120,6 +124,23 @@ dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
   .page-in { animation: fade 0.18s ease-out; } /* opacity only: a transform here would break sticky and fixed children */
   .plate-in { animation: load-plate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
   .rack-plate { animation: rack 0.55s cubic-bezier(0.2, 0.85, 0.25, 1.08) backwards; }
+  .week-next { animation: week 0.42s cubic-bezier(0.2, 0.85, 0.25, 1.05); --from: 100%; }
+  .week-back { animation: week 0.42s cubic-bezier(0.2, 0.85, 0.25, 1.05); --from: -100%; }
+  .page-right { animation: page 0.3s cubic-bezier(0.2, 0.85, 0.25, 1); --from: 34%; }
+  .page-left { animation: page 0.3s cubic-bezier(0.2, 0.85, 0.25, 1); --from: -34%; }
+  .roll-in { animation: roll-in 0.9s cubic-bezier(0.15, 0.8, 0.25, 1) backwards; }
+  .wave { animation: wave 5s linear infinite; }
+  .wave-slow { animation: wave 8s linear infinite reverse; }
+  .slosh { animation: slosh 1.6s ease-out; }
+  .peek { animation: peek 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+  .grow-up { animation: grow-up 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; transform-box: fill-box; transform-origin: bottom; }
+  .grow-right { animation: grow-right 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; transform-origin: left; }
+  .draw { stroke-dasharray: 1; animation: draw 1s cubic-bezier(0.4, 0, 0.2, 1); }
+  .set-done { animation: press 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+  .load-in { animation: load-plate 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; --from: 50px; }
+  .slam { animation: slam 2.1s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+  .chalk { animation: chalk 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+  .dial-in { animation: dial-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
   .flood-in { animation: flood 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
   .light-on { animation: light 0.35s ease-out backwards; }
   /* The plate in the header rolls away as the page scrolls. Browsers without scroll timelines show it still. */
@@ -128,6 +149,19 @@ dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
   }
 }
 @keyframes rack { from { transform: translateX(110vw); } }
+@keyframes week { from { transform: translateX(var(--from)); } }
+@keyframes page { from { transform: translateX(var(--from)); opacity: 0; } }
+@keyframes roll-in { from { transform: translateX(85vw) rotate(300deg); } }
+@keyframes wave { to { transform: translateX(-50%); } }
+@keyframes slosh { 0% { transform: rotate(0); } 15% { transform: rotate(-7deg); } 38% { transform: rotate(5deg); } 60% { transform: rotate(-2.5deg); } 80% { transform: rotate(1deg); } }
+@keyframes peek { from { transform: translateY(14px); opacity: 0; } }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes grow-right { from { transform: scaleX(0); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes press { from { transform: scale(0.95); } }
+@keyframes slam { 0% { transform: scale(2.6) rotate(-9deg); opacity: 0; } 12% { transform: scale(0.94) rotate(-3deg); opacity: 1; } 20%, 84% { transform: rotate(-3deg); opacity: 1; } 100% { transform: translateY(-60px) rotate(-3deg); opacity: 0; } }
+@keyframes chalk { 0% { transform: scale(0.3); opacity: 0; } 10% { opacity: 0.85; } 100% { transform: translate(var(--x), var(--y)) scale(1.7); opacity: 0; } }
+@keyframes dial-in { from { transform: translateY(60vh); } }
 @keyframes flood { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes light { from { background: #23272f; box-shadow: none; } }
 @keyframes roll { to { transform: rotate(200deg); } }

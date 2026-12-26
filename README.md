@@ -33,6 +33,7 @@ The browser tests only talk to the local emulator, never to your live project. F
 | `src/config/app.js` | App name, version, support email. **Change these first.** |
 | `src/store/` | Data. `backends.js` has the cloud and guest versions; `SessionProvider` is the live workout |
 | `src/lib/` | Pure logic (records, streaks, plates, dates, backups), covered by `tests/` |
+| `src/lib/motion.js` | Movement: number run-ups, dragging, liquid that levels with the phone. Still for people who turn animations off |
 | `src/lib/look.js` | Section colours. Each main section is a competition plate: 25 red, 20 blue, 15 yellow, 10 green. The values are in `src/index.css` |
 | `src/data/` | Exercises, plans and the food list |
 | `src/native.js` | Notifications, haptics, sharing, back button |

@@ -57,7 +57,7 @@ try {
       await page.setViewport({ width: 390, height: view, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
       await go(ui(page));
       await page.waitForSelector("h1");
-      await sleep(900);
+      await sleep(2600); // past the new-best banner
       const raw = `data:image/png;base64,${await page.screenshot({ encoding: "base64" })}`;
       if (page.problems.length) throw new Error(`${name}: ${page.problems[0]}`);
       await page.browserContext().close();
