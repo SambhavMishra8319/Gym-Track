@@ -70,7 +70,7 @@ export async function open(browser, { data, width = 390, height = 844, theme } =
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 1.5, isMobile: width < 600, hasTouch: width < 600 });
-  page.setDefaultTimeout(9000);
+  page.setDefaultTimeout(20000); // moving guest data into an account takes over 9 s on a busy laptop
   page.setDefaultNavigationTimeout(20000);
   page.problems = [];
   page.on("pageerror", (e) => page.problems.push(`pageerror ${e.message}`));

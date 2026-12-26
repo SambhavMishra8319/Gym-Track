@@ -1,3 +1,4 @@
+import { restStep } from "../src/lib/rest.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addDays, fromKey, toKey, weekStart, clock } from "../src/lib/dates.js";
@@ -66,6 +67,15 @@ test("weekly streak ignores the unfinished current week", () => {
   assert.equal(T.streaks(ws, 2, "2026-12-22").weeks, 2);
 });
 
+test("rest: hidden app leaves the alert to the notification, visible app rings once and closes", () => {
+  const quiet = { ring: false, sound: false, close: false };
+  assert.deepEqual(restStep({ left: 5, hidden: false, rang: false }), quiet);
+  assert.deepEqual(restStep({ left: -20, hidden: true, rang: false }), quiet);
+  assert.deepEqual(restStep({ left: 0, hidden: false, rang: false }), { ring: true, sound: true, close: false });
+  assert.deepEqual(restStep({ left: -1, hidden: false, rang: true }), quiet);
+  assert.deepEqual(restStep({ left: -4, hidden: false, rang: true }), { ring: false, sound: false, close: true });
+  assert.deepEqual(restStep({ left: -60, hidden: false, rang: false }), { ring: true, sound: false, close: true });
+});
 test("weekly totals", () => {
   const rows = T.weeklyTotals([W("2026-12-21", "Squat", [100, 5], [100, 5])], 4, "2026-12-22");
   assert.equal(rows.length, 4);

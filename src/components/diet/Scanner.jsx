@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatOneDReader } from "@zxing/browser";
-import { BarcodeFormat, DecodeHintType } from "@zxing/library";
+import { BarcodeFormat, ChecksumException, DecodeHintType, FormatException, NotFoundException } from "@zxing/library";
 import { buzz } from "../../native";
 
+// No TRY_HARDER: in this ZXing version it throws on every frame without a barcode, which shuts the camera down
+// about a second after it opens. It is also several times slower.
 const HINTS = new Map([
   [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]],
-  [DecodeHintType.TRY_HARDER, true],
 ]);
+
+/** No barcode in this frame, or a blurred one. ZXing keeps going after these and stops the camera after any other error. */
+const keepsScanning = (err) => [NotFoundException, ChecksumException, FormatException].some((E) => err instanceof E);
+const CANT_OPEN = "The camera couldn't be opened. Type the number instead.";
 
 /** Reads a product barcode with the camera. Frames are decoded on the device and never stored or sent. */
 export default function Scanner({ onCode, onFail }) {
@@ -20,8 +25,14 @@ export default function Scanner({ onCode, onFail }) {
     let stopped = false;
     const reader = new BrowserMultiFormatOneDReader(HINTS, { delayBetweenScanAttempts: 120 });
     reader
-      .decodeFromConstraints({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } }, video.current, (result, _err, c) => {
-        if (!result || stopped) return; // no barcode in most frames, which is reported as an error
+      .decodeFromConstraints({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } }, video.current, (result, err, c) => {
+        if (stopped) return;
+        if (!result) {
+          if (keepsScanning(err)) return;
+          console.warn("Scanning stopped:", err);
+          stopped = true;
+          return onFail("Scanning stopped working. Type the number instead.");
+        }
         stopped = true;
         c.stop();
         buzz();
@@ -35,7 +46,7 @@ export default function Scanner({ onCode, onFail }) {
       .catch((err) => {
         if (stopped) return;
         console.warn("Camera unavailable:", err);
-        onFail(err.name === "NotAllowedError" ? "Camera access is off for this app. Allow it in your settings, or type the number." : "The camera couldn't be opened. Type the number instead.");
+        onFail(err.name === "NotAllowedError" ? "Camera access is off for this app. Allow it in your settings, or type the number." : CANT_OPEN);
       });
     return () => {
       stopped = true;

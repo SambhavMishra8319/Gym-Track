@@ -14,8 +14,9 @@ function barcodeVideo(code, path) {
   const luma = Buffer.alloc(w * h, 235);
   const start = (w - bars.length * module) / 2;
   for (let y = 120; y < 360; y++) for (let x = 0; x < bars.length * module; x++) if (bars[Math.floor(x / module)] === "1") luma[y * w + start + x] = 16;
-  const frame = Buffer.concat([Buffer.from("FRAME\n"), luma, Buffer.alloc((w * h) / 2, 128)]);
-  writeFileSync(path, Buffer.concat([Buffer.from(`YUV4MPEG2 W${w} H${h} F10:1 Ip A1:1 C420jpeg\n`), ...Array(10).fill(frame)]));
+  const frame = (y) => Buffer.concat([Buffer.from("FRAME\n"), y, Buffer.alloc((w * h) / 2, 128)]);
+  const empty = frame(Buffer.alloc(w * h, 180)); // like real life, the camera sees no barcode for the first two seconds
+  writeFileSync(path, Buffer.concat([Buffer.from(`YUV4MPEG2 W${w} H${h} F10:1 Ip A1:1 C420jpeg\n`), ...Array(20).fill(empty), ...Array(20).fill(frame(luma))]));
 }
 
 const scenarios = {

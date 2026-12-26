@@ -65,6 +65,16 @@ setx ANDROID_HOME "$env:LOCALAPPDATA\Android\Sdk"
 setx JAVA_HOME (Get-Item "C:\Program Files\Eclipse Adoptium\jdk-21*").FullName
 ```
 
+On this PC everything is on D: instead: SDK `D:\Drivers\Android\Sdk`, JDK `D:\Drivers\JDK21`, Gradle cache `D:\Drivers\gradle`, virtual devices `D:\Drivers\Android\avd`, and the variables are already set. Don't run the two `setx` lines here.
+
+To try it without a phone, start the `GymTrack_API37` virtual device:
+
+```powershell
+D:\Drivers\Android\Sdk\emulator\emulator.exe -avd GymTrack_API37 -gpu host
+```
+
+The last device test, its bugs and its scripts are in `..\device-test\README.md`.
+
 Then, in a new terminal:
 
 ```powershell

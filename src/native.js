@@ -3,6 +3,8 @@ import { Capacitor } from "@capacitor/core";
 import { APP } from "./config/app";
 
 export const isNative = Capacitor.isNativePlatform();
+/** The phone app is not on screen, so notifications do the talking. */
+export const inBackground = () => isNative && document.visibilityState === "hidden";
 const REST_ID = 9001;
 const REMINDER_BASE = 100;
 const quiet = (p) => Promise.resolve(p).catch((err) => console.warn("Native call failed:", err));
@@ -38,7 +40,9 @@ export function chime() {
   });
 }
 
-const notifications = () => import("@capacitor/local-notifications").then((m) => m.LocalNotifications);
+// Resolves to the module, never to the plugin itself: a plugin answers to any method name, so a promise would
+// call its "then", which fails on the phone and silently breaks every notification.
+const notifications = () => import("@capacitor/local-notifications");
 // Android 8+ takes sound and importance from the channel, and people can mute each one separately.
 let channels;
 const setUpChannels = async (N) => {
@@ -50,7 +54,7 @@ const setUpChannels = async (N) => {
   await channels;
 };
 async function allowed(ask) {
-  const N = await notifications();
+  const { LocalNotifications: N } = await notifications();
   let { display } = await N.checkPermissions();
   if (display !== "granted" && ask) ({ display } = await N.requestPermissions());
   return display === "granted";
@@ -63,17 +67,23 @@ export function scheduleRestAlert(endsAt, enabled) {
   quiet(
     (async () => {
       if (!(await allowed(true)) || job !== restJob || endsAt < Date.now() + 1500) return;
-      const N = await notifications();
+      const { LocalNotifications: N } = await notifications();
       await setUpChannels(N);
       await N.cancel({ notifications: [{ id: REST_ID }] });
       if (job !== restJob) return;
-      await N.schedule({ notifications: [{ id: REST_ID, title: "Rest over", body: "Time for your next set.", channelId: "rest", schedule: { at: new Date(endsAt), allowWhileIdle: true } }] });
+      // Asking for an exact alarm without permission opens Android's settings on top of the workout.
+      const isExactNotification = await exactAlertsAllowed();
+      if (job !== restJob) return;
+      await N.schedule({ notifications: [{ id: REST_ID, title: "Rest over", body: "Time for your next set.", channelId: "rest", isExactNotification, schedule: { at: new Date(endsAt), allowWhileIdle: true } }] });
     })()
   );
 }
 export function cancelRestAlert() {
   restJob++;
-  if (isNative) quiet(notifications().then((N) => N.cancel({ notifications: [{ id: REST_ID }] })));
+  if (!isNative) return;
+  const rest = { notifications: [{ id: REST_ID }] };
+  // cancel() only stops one still to come; the second call clears one already on the screen.
+  quiet(notifications().then(({ LocalNotifications: N }) => Promise.all([N.cancel(rest), N.removeDeliveredNotifications(rest)])));
 }
 
 /** days: 0 = Sunday. Returns false when the person has blocked notifications. */
@@ -81,10 +91,11 @@ export async function setReminders(days, time) {
   if (!isNative) return false;
   // Ask before cancelling, so refusing permission doesn't wipe reminders that were already set.
   if (days.length && !(await allowed(true))) return false;
-  const N = await notifications();
+  const { LocalNotifications: N } = await notifications();
   await cancelReminders();
   if (!days.length) return true;
   await setUpChannels(N);
+  const isExactNotification = await exactAlertsAllowed();
   const [hour, minute] = time.split(":").map(Number);
   await N.schedule({
     notifications: days.map((d) => ({
@@ -92,6 +103,7 @@ export async function setReminders(days, time) {
       title: "Training day",
       body: "Your session is ready when you are.",
       channelId: "reminders",
+      isExactNotification, // without permission Android may be up to an hour late, but asking would open its settings at every launch
       schedule: { on: { weekday: d + 1, hour, minute }, allowWhileIdle: true },
     })),
   });
@@ -100,7 +112,7 @@ export async function setReminders(days, time) {
 
 export async function cancelReminders() {
   if (!isNative) return;
-  await quiet(notifications().then((N) => N.cancel({ notifications: Array.from({ length: 7 }, (_, d) => ({ id: REMINDER_BASE + d })) })));
+  await quiet(notifications().then(({ LocalNotifications: N }) => N.cancel({ notifications: Array.from({ length: 7 }, (_, d) => ({ id: REMINDER_BASE + d })) })));
 }
 /** Reminders sync with the account but are scheduled per phone, so a new phone needs them set once. */
 export async function restoreReminders(days, time) {
@@ -110,10 +122,13 @@ export async function restoreReminders(days, time) {
 /** Android 14+ delays alarms while the phone sleeps unless the person allows exact ones. */
 export async function exactAlertsAllowed() {
   if (Capacitor.getPlatform() !== "android") return true;
-  const N = await notifications();
+  const { LocalNotifications: N } = await notifications();
   return (await N.checkExactNotificationSetting()).exact_alarm === "granted";
 }
-export const openExactAlertSetting = async () => (await (await notifications()).changeExactNotificationSetting()).exact_alarm === "granted";
+export async function openExactAlertSetting() {
+  const { LocalNotifications: N } = await notifications();
+  return (await N.changeExactNotificationSetting()).exact_alarm === "granted";
+}
 
 /** Keeps the screen on. Returns a function that lets it sleep again. */
 export function keepAwake() {

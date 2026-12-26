@@ -4,7 +4,8 @@ import { X } from "lucide-react";
 import { useSession } from "../store/SessionProvider";
 import { useStore } from "../store/StoreProvider";
 import { clock } from "../lib/dates";
-import { buzz, cancelRestAlert, chime } from "../native";
+import { restStep } from "../lib/rest";
+import { buzz, cancelRestAlert, chime, inBackground } from "../native";
 
 /** Counts against the wall clock, so it stays right after the phone has been locked. */
 export function RestBar() {
@@ -23,13 +24,17 @@ export function RestBar() {
 
   const left = rest ? Math.ceil((rest.endsAt - now) / 1000) : 0;
   useEffect(() => {
-    if (!rest || left > 0 || rang.current === rest.endsAt) return;
-    rang.current = rest.endsAt;
-    cancelRestAlert();
-    if (settings.sound) chime();
-    buzz("success");
-    const t = setTimeout(stopRest, 4000);
-    return () => clearTimeout(t);
+    if (!rest) return;
+    const { ring, sound, close } = restStep({ left, hidden: inBackground(), rang: rang.current === rest.endsAt });
+    if (ring) {
+      rang.current = rest.endsAt;
+      cancelRestAlert();
+      if (sound) {
+        if (settings.sound) chime();
+        buzz("success");
+      }
+    }
+    if (close) stopRest();
   }, [left, rest, settings.sound, stopRest]);
 
   if (!rest || (pathname !== "/add" && draft)) return null;
