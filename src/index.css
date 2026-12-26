@@ -56,8 +56,7 @@
     overscroll-behavior-y: none;
   }
   /* The app draws behind the status bar; this keeps scrolled content from running through the clock. */
-  body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top); z-index: 30; background: rgb(var(--bg)); }
-  :root[data-flood] body::before { background: rgb(var(--accent)); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top); z-index: 30; background: var(--cover, rgb(var(--bg))); }
   h1, h2, h3 { text-wrap: balance; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-accenttext; }
   main:focus, dialog:focus { outline: none; }

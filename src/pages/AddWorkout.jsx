@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, Calculator, Check, ChevronDown, LineChart, Minus, MoreHorizontal, Plus, Repeat, RotateCcw, Trash2, Trophy } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
@@ -12,6 +12,7 @@ import { clock, relativeDay, todayKey } from "../lib/dates";
 import { compact, PLATES, platesFor, toDisplay, toKg, volumeIn } from "../lib/units";
 import { findExercise, normalizeExerciseName } from "../data/exerciseDatabase";
 import { planForDay, planMinutes } from "../lib/plan";
+import { setSection } from "../lib/look";
 import { newId } from "../utils/nutrition";
 import { buzz, keepAwake, primeSound, shareText } from "../native";
 
@@ -329,6 +330,7 @@ function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch 
 
 /* ---------- After ---------- */
 function Finished({ workout }) {
+  useLayoutEffect(() => setSection("finished"), []);
   const { unit, workouts } = useStore();
   const toast = useToast();
   const s = summarize(workout);
