@@ -7,8 +7,8 @@ import { useDrag } from "../lib/motion";
 // The loaded bar. On Home it shows the week (one pair of plates per training day); in the plate
 // calculator it shows real plates. Colours follow competition plates: 25 red, 20 blue, 15 yellow, 10 green.
 const STYLE = {
-  25: ["#d8372d", 104, 15], 20: ["#2f74d8", 104, 14], 15: ["#ffc91f", 92, 13], 10: ["#24945a", 78, 12],
-  5: ["#dfe3e8", 58, 10], 2.5: ["#5d6673", 46, 8], 1.25: ["#8b95a3", 36, 7],
+  25: ["#b5432f", 104, 15], 20: ["#46708f", 104, 14], 15: ["#dda63f", 92, 13], 10: ["#6d7d3f", 78, 12],
+  5: ["#c9bba1", 58, 10], 2.5: ["#6b6254", 46, 8], 1.25: ["#978c7a", 36, 7],
 };
 const LB_STYLE = { 45: STYLE[20], 35: STYLE[15], 25: STYLE[10], 10: STYLE[5], 5: STYLE[2.5], 2.5: STYLE[1.25] };
 const WEEK = [25, 20, 15, 10, 25, 20, 15].map((p) => STYLE[p]);
@@ -29,13 +29,13 @@ function Bar({ plates, label, animate }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label}>
       <g transform={`translate(${W / 2} ${mid}) scale(${scale})`}>
-        <rect x={-W / 2 / scale + 4} y={-4.5} width={W / scale - 8} height={9} rx={3} fill="#8b95a3" />
-        <rect x={-collar} y={-3} width={collar * 2} height={6} fill="#a9b2bf" />
-        <rect x={-44} y={-3} width={30} height={6} fill="#6d7684" />
-        <rect x={14} y={-3} width={30} height={6} fill="#6d7684" />
+        <rect x={-W / 2 / scale + 4} y={-4.5} width={W / scale - 8} height={9} rx={3} fill="#8f8778" />
+        <rect x={-collar} y={-3} width={collar * 2} height={6} fill="#aba290" />
+        <rect x={-44} y={-3} width={30} height={6} fill="#6b6254" />
+        <rect x={14} y={-3} width={30} height={6} fill="#6b6254" />
         {[-1, 1].map((side) => (
           <g key={side} transform={side < 0 ? "scale(-1 1)" : undefined}>
-            <rect x={collar} y={-9} width={5} height={18} rx={2} fill="#a9b2bf" />
+            <rect x={collar} y={-9} width={5} height={18} rx={2} fill="#aba290" />
             {placed.map((p, i) => (
               <rect
                 key={i}
@@ -91,12 +91,12 @@ export function PlateFace({ kg }) {
   );
 }
 
-const RACK = [["#cc2b22", "#fff"], ["#1d62c9", "#fff"], ["#ffc91f", "#141104"], ["#167a42", "#fff"], ["#f4f5f7", "#14181e"]];
+const RACK = [["rgb(var(--ink))", "rgb(var(--bg))"], ["#b5532f", "#fff"], ["#d3b482", "#16130f"], ["#5f6d38", "#fff"], ["#fbf8f1", "#16130f"]];
 const edge = "inset 3px 0 rgb(255 255 255 / 0.22), inset -3px 0 rgb(0 0 0 / 0.2)";
 const Sleeve = () => (
   <>
-    <span className="absolute left-0 right-1 top-1/2 h-3.5 -translate-y-1/2 rounded-r-[3px] bg-[#98a2b0]" />
-    <span className="absolute left-0 top-1/2 h-14 w-3 -translate-y-1/2 rounded-[3px] bg-[#c3cad4]" style={{ boxShadow: edge }} />
+    <span className="absolute left-0 right-1 top-1/2 h-3.5 -translate-y-1/2 rounded-r-[3px] bg-steel" />
+    <span className="absolute left-0 top-1/2 h-14 w-3 -translate-y-1/2 rounded-[3px] bg-steel" style={{ boxShadow: edge }} />
   </>
 );
 
@@ -187,8 +187,8 @@ export function SideLoad({ plates, unit }) {
   const styles = unit === "lbs" ? LB_STYLE : STYLE;
   return (
     <span className="relative flex h-11 shrink-0 items-center gap-[2px] px-3" aria-hidden>
-      <span className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-r-sm bg-[#98a2b0]" />
-      <span className="absolute left-1.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-sm bg-[#c3cad4]" />
+      <span className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-r-sm bg-steel" />
+      <span className="absolute left-1.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-sm bg-steel" />
       {plates.map((p, i) => <span key={`${plates.join()}-${i}`} className="load-in relative rounded-[2px]" style={{ animationDelay: `${i * 70}ms`, background: styles[p][0], height: styles[p][1] * 0.42, width: Math.max(4, styles[p][2] * 0.6) }} />)}
     </span>
   );

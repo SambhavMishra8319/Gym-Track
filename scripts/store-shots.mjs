@@ -43,7 +43,7 @@ async function draw(w, h, html, path) {
     document.body.innerHTML = body;
     await Promise.all([...document.images].map((i) => i.decode()));
     await document.fonts.ready;
-  }, `<style>*{box-sizing:border-box;margin:0}body{background:#0e1116;color:#eef0f3;overflow:hidden;font-family:"Archivo Variable"}</style>${html}`);
+  }, `<style>*{box-sizing:border-box;margin:0}body{background:#ece4d6;color:#16130f;overflow:hidden;font-family:"Archivo Variable"}</style>${html}`);
   await sleep(200);
   await page.screenshot({ path });
   await page.close();
@@ -64,14 +64,14 @@ try {
       const size = Math.round(w * 0.078);
       await draw(w, h, `<div style="height:${h}px;display:flex;flex-direction:column;align-items:center">
         <div style="flex:1;display:flex;align-items:center;padding:0 ${w * 0.08}px;text-align:center;font-size:${size}px;line-height:1.08;font-weight:800;font-stretch:112%;text-wrap:balance">${title}</div>
-        <img src="${raw}" style="width:${shot}px;border-radius:44px;border:3px solid #2d343e;margin-bottom:${Math.round(h * 0.035)}px"></div>`, `store/${store}/${name}.png`);
+        <img src="${raw}" style="width:${shot}px;border-radius:44px;border:3px solid #16130f;margin-bottom:${Math.round(h * 0.035)}px"></div>`, `store/${store}/${name}.png`);
       console.log(`store/${store}/${name}.png`);
     }
   }
   await draw(1024, 500, `<div style="height:500px;display:flex;align-items:center;gap:52px;padding:0 84px">
     <img src="${png("public/icon-512.png")}" style="width:250px;height:250px;border-radius:56px">
     <div><div style="font-size:88px;line-height:1;font-weight:850;font-stretch:115%">GymTrack</div>
-    <div style="margin-top:20px;font-size:34px;font-weight:550;color:#e8c968">Log it. Lift more next time.</div></div></div>`, "store/google-play/feature-graphic.png");
+    <div style="margin-top:20px;font-size:34px;font-weight:550;color:#7a461a">Log it. Lift more next time.</div></div></div>`, "store/google-play/feature-graphic.png");
 } finally {
   await browser.close();
   server.httpServer.close();

@@ -34,13 +34,13 @@ The browser tests only talk to the local emulator, never to your live project. F
 | `src/store/` | Data. `backends.js` has the cloud and guest versions; `SessionProvider` is the live workout |
 | `src/lib/` | Pure logic (records, streaks, plates, dates, backups), covered by `tests/` |
 | `src/lib/motion.js` | Movement: number run-ups, dragging, liquid that levels with the phone. Still for people who turn animations off |
-| `src/lib/look.js` | Section colours. Each main section is a competition plate: 25 red, 20 blue, 15 yellow, 10 green. The values are in `src/index.css` |
+| `src/lib/look.js` | Section colours: beige and black, plus sand for Plans, sage for Food and clay for Progress. The values are in `src/index.css` |
 | `src/data/` | Exercises, plans and the food list |
 | `src/native.js` | Notifications, haptics, sharing, back button |
 | `firestore.rules` | Database security. Must be deployed, see below |
 | `docs/` | Audit report and the list of legacy files |
 | `store/` | Store listing text, privacy form answers and screenshots (`npm run store:shots` remakes them) |
-| `assets/` | Source images for app icons and splash screens |
+| `assets/` | Source images for app icons and splash screens. `npm run icons` redraws them all |
 
 Weights are stored in kilograms whatever the display unit. Dates are local `YYYY-MM-DD` strings.
 

@@ -5,7 +5,7 @@ import { APP, launch, open, seed, SHOTS, sleep } from "./helpers.mjs";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const PATHS = { home: "/", start: "/add", plans: "/templates", food: "/diet", training: "/progress", records: "/progress?tab=records", body: "/progress?tab=body", streaks: "/progress?tab=streaks", history: "/history", workout: "/history/legacy", exercise: "/exercises/Flat%20Bench%20Press", exercises: "/exercises", recovery: "/recovery", tools: "/tools", settings: "/settings", profile: "/profile", privacy: "/privacy", terms: "/terms", deletion: "/delete-account" };
-const VIEWS = { phone: { width: 390 }, small: { width: 320, height: 640 }, compact: { width: 360, height: 740 }, light: { width: 390, theme: "light" }, desktop: { width: 1280, height: 860 } };
+const VIEWS = { phone: { width: 390 }, small: { width: 320, height: 640 }, compact: { width: 360, height: 740 }, dark: { width: 390, theme: "dark" }, desktop: { width: 1280, height: 860 } };
 
 const inspect = () => {
   const main = [...document.querySelectorAll("dialog[open]")].pop() || document.body;

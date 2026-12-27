@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Check, Plus, Target, Trash2 } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
-import { Count, Field, FloodBackground, Section, Sheet, Tank, useConfirm } from "../components/ui";
+import { Count, Field, FloodBackground, Rise, Section, Sheet, Tank, useConfirm } from "../components/ui";
 import { Avatar } from "../components/Avatar";
 import { WeekRack } from "../components/Barbell";
 import { WorkoutRow } from "../components/WorkoutRow";
@@ -44,7 +44,7 @@ export default function Home() {
     <>
       <header className="mb-6 flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="display truncate pb-1 !text-[clamp(38px,11vw,72px)]">{name ? `Hi, ${name}` : "Your week"}</h1>
+          <h1 className="display truncate pb-1 !text-[clamp(38px,11vw,72px)]"><Rise text={name ? `Hi, ${name}` : "Your week"} /></h1>
           <p className="mt-1 font-semibold text-muted">{formatDate(today, { weekday: "long", day: "numeric", month: "long" })}</p>
         </div>
         <Link to="/profile"><Avatar size={48} /><span className="sr-only">Profile and settings</span></Link>
@@ -64,26 +64,28 @@ export default function Home() {
         )}
       </section>
 
-      <section className="flood mt-8 py-8" aria-label="Today's plan">
+      <section className="flood flood-grow mt-10 py-10" aria-label="Today's plan">
         <FloodBackground plate={15} />
         <p className="font-bold">{draft ? "In progress" : trainedToday ? "Trained today" : "Today"}</p>
         <h2 className="display mt-2 !text-[clamp(34px,10vw,72px)]">{draft ? draft.name || "Workout" : plan?.name || "Rest day"}</h2>
         <p className="mt-3 max-w-[34ch] font-semibold leading-snug">{plan && !draft ? `${plan.focus}. About ${planMinutes(plan)} min.` : !plan && !draft ? "Nothing planned. Recover, or train anyway." : "Pick up where you left off."}</p>
         {plan && !draft && (
           <ul className="mt-5 max-w-xl font-semibold">
-            {plan.exercises.slice(0, 5).map((e, i) => <li key={i} className="flex items-baseline justify-between gap-3 border-t border-onaccent/25 py-1.5"><span className="truncate">{e.name}</span><span className="num shrink-0 text-xl">{e.sets?.length || 1} × {e.target || e.sets?.[0]?.reps || "–"}</span></li>)}
-            {plan.exercises.length > 5 && <li className="border-t border-onaccent/25 pt-2">and {plan.exercises.length - 5} more</li>}
+            {plan.exercises.slice(0, 5).map((e, i) => <li key={i} className="flex items-baseline justify-between gap-3 border-t border-onflood/25 py-1.5"><span className="truncate">{e.name}</span><span className="num shrink-0 text-xl">{e.sets?.length || 1} × {e.target || e.sets?.[0]?.reps || "–"}</span></li>)}
+            {plan.exercises.length > 5 && <li className="border-t border-onflood/25 pt-2">and {plan.exercises.length - 5} more</li>}
           </ul>
         )}
         <div className="mt-6 grid max-w-xl grid-cols-[1fr_auto] gap-2">
-          {draft ? <Link className="btn min-h-[58px] bg-onaccent text-lg text-accent" to="/add">Resume</Link>
-            : plan ? <button className="btn min-h-[58px] bg-onaccent text-lg text-accent" onClick={() => { start(plan); navigate("/add"); }}>Start workout</button>
-            : <Link className="btn min-h-[58px] bg-onaccent text-lg text-accent" to="/add">Train anyway</Link>}
-          <Link className="btn border-2 border-onaccent" to="/templates">Plans</Link>
+          {draft ? <Link className="btn min-h-[58px] bg-onflood text-lg text-flood" to="/add">Resume</Link>
+            : plan ? <button className="btn min-h-[58px] bg-onflood text-lg text-flood" onClick={() => { start(plan); navigate("/add"); }}>Start workout</button>
+            : <Link className="btn min-h-[58px] bg-onflood text-lg text-flood" to="/add">Train anyway</Link>}
+          <Link className="btn border-2 border-onflood" to="/templates">Plans</Link>
         </div>
       </section>
 
-      <div className="mt-8 grid grid-cols-2 gap-3">
+      <Ticker />
+
+      <div className="reveal mt-8 grid grid-cols-2 gap-3">
         <Link to="/diet" className="grid rounded-card transition active:scale-[0.98]">
           <Tank label="Food today" fill="food" value={<Count value={totals.calories} />} unit="kcal" now={totals.calories} max={targets.calories} note={`of ${targets.calories.toLocaleString()}`}>
             <p className="text-sm font-semibold">{Math.round(totals.protein)} of {targets.protein} g protein</p>
@@ -105,6 +107,24 @@ export default function Home() {
         ) : <p className="text-muted">Your first workout will show up here. Start today's plan, or an empty workout, and tick off sets as you go.</p>}
       </Section>
     </>
+  );
+}
+
+/** Everything lifted so far in one long line that passes by as the page scrolls. */
+function Ticker() {
+  const { workouts, unit } = useStore();
+  const facts = useMemo(() => {
+    const all = workouts.map(summarize);
+    const sum = (k) => all.reduce((n, s) => n + s[k], 0);
+    return [`${workouts.length} ${workouts.length === 1 ? "workout" : "workouts"}`, `${compact(volumeIn(sum("volume"), unit))} ${unit} lifted`, `${sum("sets").toLocaleString()} sets`, `${sum("reps").toLocaleString()} reps`];
+  }, [workouts, unit]);
+  if (workouts.length < 3) return null;
+  return (
+    <div className="-mx-4 mt-10 overflow-clip pb-2 sm:-mx-6">
+      <p className="ticker display flex w-max gap-x-[0.6em] whitespace-nowrap pl-4 !text-[clamp(46px,13vw,96px)]">
+        {facts.map((f, i) => <span key={f} className={i % 2 ? "text-accenttext" : ""}>{f}</span>)}
+      </p>
+    </div>
   );
 }
 

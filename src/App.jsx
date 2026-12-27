@@ -110,7 +110,7 @@ export default function App() {
   const [guest, setGuest] = useState(() => localStorage.getItem(GUEST_FLAG) === "1");
 
   useEffect(() => {
-    setTheme(localStorage.getItem("gymtrack:theme") || "dark");
+    setTheme(localStorage.getItem("gymtrack:theme") || "light");
     // Back closes the open sheet first, like any native app.
     const stopBack = onBackButton(() => {
       const open = [...document.querySelectorAll("dialog[open]")].pop();

@@ -4,51 +4,59 @@
 
 @layer base {
   :root {
-    --bg: 14 17 22;
-    --surface: 23 27 33;
-    --raised: 33 39 47;
-    --line: 45 52 62;
-    --ink: 238 240 243;
-    --muted: 158 167 180;
-    --accent: 255 201 31;
-    --onaccent: 20 17 4;
-    --accenttext: 255 211 77;
-    --good: 88 190 132;
-    --bad: 240 124 111;
-    --c1: #d9a400;
-    --c2: #3f86ea;
-    --c3: #e0483c;
-    --tank-food: #167a42;
-    --tank-water: #1d62c9;
+    --bg: 20 18 15;
+    --surface: 31 28 24;
+    --raised: 44 40 34;
+    --line: 63 57 49;
+    --ink: 243 236 223;
+    --muted: 178 167 150;
+    --accent: 236 224 202;
+    --onaccent: 22 19 15;
+    --accenttext: 232 192 134;
+    --flood: 236 224 202;
+    --onflood: 22 19 15;
+    --good: 163 190 120;
+    --bad: 240 142 118;
+    --c1: #e6be82;
+    --c2: #7ea3b5;
+    --c3: #dc8360;
+    --tank-food: #55622f;
+    --tank-water: #3c5f6e;
+    --steel: #8f8778;
     /* Android injects --safe-area-inset-*; iOS and browsers use env(). */
     --top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
     --bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
     color-scheme: dark;
   }
   :root[data-theme="light"] {
-    --bg: 240 242 245;
-    --surface: 255 255 255;
-    --raised: 233 236 240;
-    --line: 214 219 226;
-    --ink: 20 24 30;
-    --muted: 88 97 110;
-    --accenttext: 122 88 0;
-    --good: 22 121 72;
-    --bad: 164 38 28;
-    --c1: #b07f00;
-    --c2: #2369cf;
-    --c3: #cc3a2f;
-    --tank-food: #a5dfbd;
-    --tank-water: #abcdfa;
+    --bg: 236 228 214;
+    --surface: 247 242 232;
+    --raised: 225 215 197;
+    --line: 205 192 170;
+    --ink: 22 19 15;
+    --muted: 96 86 71;
+    --accent: 22 19 15;
+    --onaccent: 247 242 232;
+    --accenttext: 122 70 26;
+    --flood: 22 19 15;
+    --onflood: 247 242 232;
+    --good: 52 92 40;
+    --bad: 156 34 22;
+    --c1: #2a241b;
+    --c2: #5f7f8f;
+    --c3: #b5532f;
+    --tank-food: #b9c498;
+    --tank-water: #a9c3cb;
+    --steel: #16130f;
     color-scheme: light;
   }
-  /* Section colours. Same calibrated-plate palette everywhere: 25 red, 20 blue, 15 yellow, 10 green. */
-  :root[data-section="blue"] { --accent: 29 98 201; --onaccent: 255 255 255; --accenttext: 132 181 255; --c1: #3f86ea; }
-  :root[data-section="green"] { --accent: 22 122 66; --onaccent: 255 255 255; --accenttext: 108 216 148; --c1: #2ba35f; }
-  :root[data-section="red"] { --accent: 204 43 34; --onaccent: 255 255 255; --accenttext: 255 144 130; --c1: #e0483c; }
-  :root[data-theme="light"][data-section="blue"] { --accenttext: 24 84 178; --c1: #2369cf; }
-  :root[data-theme="light"][data-section="green"] { --accenttext: 18 100 54; --c1: #1f8a4c; }
-  :root[data-theme="light"][data-section="red"] { --accenttext: 172 32 24; --c1: #cc3a2f; }
+  /* One soft colour per section, the same in both themes; black (cream on dark) is for Home and workouts. */
+  :root[data-section="sand"] { --flood: 217 195 160; --onflood: 22 19 15; --accenttext: 226 192 142; --c1: #d3a864; }
+  :root[data-section="sage"] { --flood: 188 196 162; --onflood: 22 19 15; --accenttext: 190 206 146; --c1: #a3b56c; }
+  :root[data-section="clay"] { --flood: 221 169 140; --onflood: 22 19 15; --accenttext: 242 166 136; --c1: #dc8360; }
+  :root[data-theme="light"][data-section="sand"] { --accenttext: 108 74 22; --c1: #8d6a32; }
+  :root[data-theme="light"][data-section="sage"] { --accenttext: 72 86 36; --c1: #6a7a3a; }
+  :root[data-theme="light"][data-section="clay"] { --accenttext: 138 52 26; --c1: #b5532f; }
   html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   body {
     @apply min-h-screen bg-bg text-ink antialiased;
@@ -72,13 +80,13 @@
   .num { font-stretch: 70%; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; word-spacing: 0.1em; }
   .num * { word-spacing: 0.1em; } /* an inherited em would keep the parent's size */
   .card { @apply rounded-card bg-surface p-4 sm:p-5; }
-  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 font-bold transition active:scale-[0.96]; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 font-bold transition active:scale-[0.96]; }
   .btn-primary { @apply btn bg-accent text-onaccent hover:brightness-105; }
   .btn-soft { @apply btn bg-raised text-ink hover:brightness-110; }
   .btn-bad { @apply btn bg-bad/15 text-bad hover:bg-bad/25; }
   .icon-btn { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-raised hover:text-ink; }
   .field { @apply min-h-[48px] w-full rounded-xl border border-line bg-bg px-3.5 text-ink placeholder:text-muted/70 focus:border-accenttext focus:outline-none; }
-  .chip { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-raised px-4 text-sm font-semibold text-muted transition; }
+  .chip { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-raised px-4 text-sm font-semibold text-muted transition; }
   .chip[aria-pressed="true"], .chip[aria-selected="true"] { @apply bg-ink text-bg; }
   .row { @apply flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-raised; }
   /* A ruled list straight on the page, instead of a card around every group. */
@@ -86,10 +94,10 @@
   .list .row { @apply rounded-none px-0 py-3.5 hover:bg-transparent hover:text-accenttext; }
 
   /* Colour from edge to edge, whatever the content width. The wrapper in MainLayout clips the overhang. */
-  .flood { @apply relative isolate text-onaccent; }
-  .flood-bg { @apply absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden bg-accent; }
+  .flood { @apply relative isolate text-onflood; }
+  .flood-bg { @apply absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden bg-flood; }
   .flood-top { margin-top: calc((var(--top) + 20px) * -1); padding-top: calc(var(--top) + 24px); }
-  .plate-face { @apply absolute -translate-y-1/2 text-onaccent; width: clamp(250px, 72vw, 380px); right: clamp(-150px, -30vw, -90px); top: 50%; }
+  .plate-face { @apply absolute -translate-y-1/2 text-onflood; width: clamp(250px, 72vw, 380px); right: clamp(-150px, -30vw, -90px); top: 50%; }
   @media (min-width: 1024px) { .plate-face { right: 150px; } }
 
   /* A tile that fills up from the bottom. */
@@ -109,15 +117,15 @@
 }
 
 dialog.sheet {
-  @apply m-0 mx-auto mt-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[14px] bg-surface p-0 text-ink;
+  @apply m-0 mx-auto mt-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-surface p-0 text-ink;
   max-height: 92dvh;
   padding-bottom: var(--bottom);
 }
 /* The rest timer, filling the screen. */
-dialog.dial { @apply m-0 h-full max-h-none w-full max-w-none bg-accent p-0 text-onaccent; }
+dialog.dial { @apply m-0 h-full max-h-none w-full max-w-none bg-clay p-0 text-coal; }
 
-dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
-@media (min-width: 640px) { dialog.sheet { @apply my-auto rounded-[14px]; } }
+dialog.sheet::backdrop { background: rgb(22 19 15 / 0.6); }
+@media (min-width: 640px) { dialog.sheet { @apply my-auto rounded-[28px]; } }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] { animation: rise 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
@@ -141,11 +149,16 @@ dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
   .slam { animation: slam 2.1s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
   .chalk { animation: chalk 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
   .dial-in { animation: dial-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .rise { animation: rise-letter 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .flood-in { animation: flood 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
   .light-on { animation: light 0.35s ease-out backwards; }
   /* The plate in the header rolls away as the page scrolls. Browsers without scroll timelines show it still. */
   @supports (animation-timeline: scroll()) {
     .plate-roll { animation: roll linear both; animation-timeline: scroll(root); animation-range: 0 700px; }
+    /* Tied to the scroll position, so nothing moves unless the person does. No fading: text stays readable throughout. */
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .flood-grow > .flood-bg { animation: widen linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .ticker { animation: ticker linear both; animation-timeline: view(); }
   }
 }
 @keyframes rack { from { transform: translateX(110vw); } }
@@ -162,8 +175,12 @@ dialog.sheet::backdrop { background: rgb(4 6 9 / 0.65); }
 @keyframes slam { 0% { transform: scale(2.6) rotate(-9deg); opacity: 0; } 12% { transform: scale(0.94) rotate(-3deg); opacity: 1; } 20%, 84% { transform: rotate(-3deg); opacity: 1; } 100% { transform: translateY(-60px) rotate(-3deg); opacity: 0; } }
 @keyframes chalk { 0% { transform: scale(0.3); opacity: 0; } 10% { opacity: 0.85; } 100% { transform: translate(var(--x), var(--y)) scale(1.7); opacity: 0; } }
 @keyframes dial-in { from { transform: translateY(60vh); } }
+@keyframes reveal { from { transform: translateY(70px); } }
+@keyframes widen { from { clip-path: inset(0 10px round 40px); } to { clip-path: inset(0 0 round 0); } }
+@keyframes ticker { from { transform: translateX(6%); } to { transform: translateX(-62%); } }
+@keyframes rise-letter { from { transform: translateY(115%) rotate(12deg); } }
 @keyframes flood { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-@keyframes light { from { background: #23272f; box-shadow: none; } }
+@keyframes light { from { background: #2b2722; box-shadow: none; } }
 @keyframes roll { to { transform: rotate(200deg); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(48px); opacity: 0; } }

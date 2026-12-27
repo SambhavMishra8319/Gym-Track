@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, updateProfile } from "firebase/auth";
 import { Eye, EyeOff } from "lucide-react";
 import { auth, googleProvider, isConfigured } from "../firebase/config";
-import { Field } from "../components/ui";
+import { Field, Rise } from "../components/ui";
 import { HeroSleeve } from "../components/Barbell";
 import { APP } from "../config/app";
 import { isNative } from "../native";
@@ -49,7 +49,7 @@ export default function AuthForm({ mode, onGuest }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10" style={{ paddingTop: "calc(var(--top) + 24px)" }}>
       <HeroSleeve />
-      <h1 className="display mt-8">{APP.name}</h1>
+      <h1 className="display mt-8"><Rise text={APP.name} /></h1>
       <p className="mt-3 text-lg text-muted">{APP.tagline}</p>
       {!isConfigured ? <p className="card mt-7 text-muted">Accounts aren't set up in this build. You can still use the app on this device.</p> : (
         <>

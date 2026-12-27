@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, Calculator, Check, ChevronDown, LineChart, Minus, MoreHorizontal, Plus, Repeat, RotateCcw, Trash2, Trophy } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
-import { Count, Field, FloodBackground, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
+import { Count, Field, FloodBackground, PageHeader, Rise, Section, Sheet, useConfirm, useToast } from "../components/ui";
 import { ExercisePicker } from "../components/ExercisePicker";
 import { PlateCalculator } from "../components/PlateCalculator";
 import { RecordBurst } from "../components/RecordBurst";
@@ -39,13 +39,13 @@ function StartScreen() {
       <PageHeader title="Train" plate={15} sub="Pick a workout. You can change anything as you go." />
       <div className="space-y-3">
         {today && (
-          <button className="flex w-full items-center gap-4 rounded-card bg-accent p-5 text-left text-onaccent transition active:scale-[0.98]" onClick={() => start(today)}>
+          <button className="flex w-full items-center gap-4 rounded-card bg-sand p-5 text-left text-coal transition active:scale-[0.98]" onClick={() => start(today)}>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Today's plan</span>
               <span className="title mt-1 block text-[28px]">{today.name}</span>
               <span className="mt-2 block text-sm font-semibold">{today.exercises.length} exercises, about {planMinutes(today)} min</span>
             </span>
-            <span className="btn !min-h-[56px] bg-onaccent text-accent">Start</span>
+            <span className="btn !min-h-[56px] bg-coal text-cream">Start</span>
           </button>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -174,18 +174,18 @@ function LiveWorkout({ onFinished }) {
   const menuExercise = draft.exercises.find((e) => e.id === menu);
   return (
     <>
-      <header className="sticky top-0 z-20 -mx-4 mb-5 bg-accent px-4 pb-3 text-onaccent sm:-mx-6 sm:px-6" style={{ paddingTop: "calc(var(--top) + 8px)", marginTop: "calc((var(--top) + 20px) * -1)" }}>
+      <header className="sticky top-0 z-20 -mx-4 mb-5 bg-flood px-4 pb-3 text-onflood sm:-mx-6 sm:px-6" style={{ paddingTop: "calc(var(--top) + 8px)", marginTop: "calc((var(--top) + 20px) * -1)" }}>
         <div className="flex items-center gap-3">
-          <button className="icon-btn -ml-2 !text-onaccent hover:!bg-onaccent/10" aria-label="Minimise workout" onClick={() => navigate("/")}><ChevronDown size={26} /></button>
+          <button className="icon-btn -ml-2 !text-onflood hover:!bg-onflood/10" aria-label="Minimise workout" onClick={() => navigate("/")}><ChevronDown size={26} /></button>
           <div className="min-w-0 flex-1 leading-none">
             {editing ? <span className="title text-lg">Editing workout</span> : <Elapsed since={draft.startedAt} />}
             <span className="ml-2.5 whitespace-nowrap text-sm font-bold">{doneCount}/{allSets.length} sets</span>
           </div>
-          <button className="btn !min-h-[46px] bg-onaccent text-accent" onClick={() => setFinishing(true)}>{editing ? "Save" : "Finish"}</button>
+          <button className="btn !min-h-[46px] bg-onflood text-flood" onClick={() => setFinishing(true)}>{editing ? "Save" : "Finish"}</button>
         </div>
         {/* One notch per set, in workout order. */}
         <div className="mt-2 flex h-2 gap-[3px]" aria-hidden>
-          {allSets.map((s) => <span key={s.id} className={`flex-1 rounded-[1.5px] transition-colors ${s.done ? "bg-onaccent" : "bg-onaccent/20"}`} />)}
+          {allSets.map((s) => <span key={s.id} className={`flex-1 rounded-[1.5px] transition-colors ${s.done ? "bg-onflood" : "bg-onflood/25"}`} />)}
         </div>
       </header>
 
@@ -361,14 +361,14 @@ function Finished({ workout }) {
       <header className="flood flood-top pb-8">
         <FloodBackground />
         {/* A good lift gets three white lights from the judges. */}
-        <div className="-mx-4 mb-7 flex justify-center gap-5 bg-[#0e1116] px-4 pb-8 pt-9" style={{ marginTop: "calc((var(--top) + 24px) * -1)", paddingTop: "calc(var(--top) + 36px)" }} role="img" aria-label="Three white lights: good lift">
+        <div className="-mx-4 mb-7 flex justify-center gap-5 bg-coal px-4 pb-8 pt-9" style={{ marginTop: "calc((var(--top) + 24px) * -1)", paddingTop: "calc(var(--top) + 36px)" }} role="img" aria-label="Three white lights: good lift">
           {[0, 1, 2].map((i) => <span key={i} className="light-on h-[76px] w-[76px] rounded-full bg-white" style={{ boxShadow: "0 0 34px rgb(255 255 255 / 0.55)", animationDelay: `${350 + i * 320}ms` }} />)}
         </div>
-        <h1 className="display">Workout saved</h1>
+        <h1 className="display"><Rise text="Workout saved" /></h1>
         <p className="mt-3 text-lg font-semibold">{workout.name ? `${workout.name}. ` : ""}That's number {workouts.length}.</p>
         <dl className="mt-7 grid grid-cols-3 gap-4">
           {[["Minutes", minutes || "–"], ["Sets", <Count key="s" value={s.sets} />], [`Lifted, ${unit}`, s.volume ? <Count key="v" value={volumeIn(s.volume, unit)} format={compact} /> : "–"]].map(([k, v]) => (
-            <div key={k} className="flex flex-col-reverse justify-end border-t-[3px] border-onaccent pt-2"><dt className="mt-1 text-sm font-bold">{k}</dt><dd className="num text-5xl leading-none">{v}</dd></div>
+            <div key={k} className="flex flex-col-reverse justify-end border-t-[3px] border-onflood pt-2"><dt className="mt-1 text-sm font-bold">{k}</dt><dd className="num text-5xl leading-none">{v}</dd></div>
           ))}
         </dl>
       </header>

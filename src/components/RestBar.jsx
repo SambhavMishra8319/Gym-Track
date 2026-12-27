@@ -56,7 +56,7 @@ export function RestBar() {
       <div className="relative mx-auto h-[72px] max-w-lg overflow-hidden rounded-card bg-ink text-bg shadow-2xl">
         <div className="h-full" role="timer">{face}</div>
         {/* The same words in the other colours, uncovered as the rest runs down, so they stay readable on both halves. */}
-        <div className="absolute inset-0 bg-accent text-onaccent" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }} aria-hidden>{face}</div>
+        <div className="absolute inset-0 bg-clay text-coal" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }} aria-hidden>{face}</div>
         <button className="absolute inset-0 w-full" aria-label="Show the rest timer full screen" onClick={() => setBig(true)} />
         <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
           <button className="num h-12 w-12 rounded-xl bg-bg text-lg text-ink transition active:scale-90" onClick={() => adjustRest(-15)} aria-label="15 seconds less">−15</button>
@@ -93,9 +93,9 @@ function RestDial({ left, pct, next, onClose, onAdjust, onSkip }) {
         </div>
         {next && <p className="mb-6 text-center"><span className="font-semibold">Next</span><span className="title block text-2xl">{next}</span></p>}
         <div className="grid grid-cols-3 gap-2">
-          <button className="btn num min-h-[60px] bg-onaccent text-2xl text-accent" aria-label="15 seconds less" onClick={() => onAdjust(-15)}>−15</button>
-          <button className="btn num min-h-[60px] bg-onaccent text-2xl text-accent" aria-label="15 seconds more" onClick={() => onAdjust(15)}>+15</button>
-          <button className="btn min-h-[60px] border-2 border-onaccent" aria-label="Skip rest" onClick={onSkip}>Skip</button>
+          <button className="btn num min-h-[60px] bg-coal text-2xl text-cream" aria-label="15 seconds less" onClick={() => onAdjust(-15)}>−15</button>
+          <button className="btn num min-h-[60px] bg-coal text-2xl text-cream" aria-label="15 seconds more" onClick={() => onAdjust(15)}>+15</button>
+          <button className="btn min-h-[60px] border-2 border-coal" aria-label="Skip rest" onClick={onSkip}>Skip</button>
         </div>
       </div>
     </dialog>

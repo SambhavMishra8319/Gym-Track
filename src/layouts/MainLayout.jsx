@@ -23,14 +23,14 @@ const MORE = [
 ];
 
 const SideLink = ({ item: [to, Icon, text] }) => (
-  <NavLink to={to} end={to === "/"} className={({ isActive }) => `flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold transition ${isActive ? "bg-accent text-onaccent" : "text-muted hover:text-ink"}`}>
+  <NavLink to={to} end={to === "/"} className={({ isActive }) => `flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold transition ${isActive ? "bg-flood text-onflood" : "text-muted hover:text-ink"}`}>
     <Icon size={20} aria-hidden /> {text}
   </NavLink>
 );
 // The tab bar is a barbell: the section you are in is the plate that's loaded on it, and it slides along to the next one.
 const SLOTS = ["/", "/templates", "/add", "/diet", "/progress"];
 const TabLink = ({ item: [to, Icon, text] }) => (
-  <NavLink to={to} end={to === "/"} className={({ isActive }) => `relative mx-0.5 flex h-[60px] flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-transform duration-200 active:scale-95 ${isActive ? "-translate-y-3 text-onaccent" : "text-muted"}`}>
+  <NavLink to={to} end={to === "/"} className={({ isActive }) => `relative mx-0.5 flex h-[60px] flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-transform duration-200 active:scale-95 ${isActive ? "-translate-y-3 text-onflood" : "text-muted"}`}>
     <Icon size={22} aria-hidden /> {text}
   </NavLink>
 );
@@ -82,7 +82,7 @@ export default function MainLayout({ children }) {
 
       {!training && (draft || rest) && (
         <div className="fixed inset-x-0 z-30 px-3 lg:bottom-4 lg:left-60" style={{ bottom: "calc(var(--bottom) + 82px)" }}>
-          <Link to="/add" className="mx-auto flex min-h-[52px] max-w-lg items-center gap-3 rounded-2xl bg-accent px-4 font-bold text-onaccent shadow-xl">
+          <Link to="/add" className="mx-auto flex min-h-[52px] max-w-lg items-center gap-3 rounded-full bg-clay px-6 font-bold text-coal shadow-xl">
             <Dumbbell size={20} aria-hidden />
             <span className="truncate">{draft?.name || "Workout"} in progress</span>
             <span className="ml-auto shrink-0">Resume</span>
@@ -93,10 +93,10 @@ export default function MainLayout({ children }) {
 
       {!focusMode && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 bg-surface lg:hidden" style={{ paddingBottom: "var(--bottom)" }}>
-          <span className="absolute inset-x-0 -top-1.5 h-1.5 bg-[#98a2b0]" aria-hidden />
+          <span className="absolute inset-x-0 -top-1.5 h-1.5 bg-steel" aria-hidden />
           <div className="relative mx-auto grid h-[70px] max-w-md grid-cols-5 items-center px-2">
             <span className="absolute inset-y-0 left-2 flex items-center transition-transform duration-[380ms] ease-[cubic-bezier(0.25,1.25,0.4,1)]" style={{ width: "calc((100% - 16px) / 5)", transform: `translateX(${Math.max(0, slot) * 100}%)` }} aria-hidden>
-              <span className={`mx-0.5 h-[60px] flex-1 rounded-2xl bg-accent transition duration-200 ${slot < 0 || slot === 2 ? "scale-y-0" : "-translate-y-3"}`} />
+              <span className={`mx-0.5 h-[60px] flex-1 rounded-2xl bg-flood transition duration-200 ${slot < 0 || slot === 2 ? "scale-y-0" : "-translate-y-3"}`} />
             </span>
             {NAV.slice(0, 2).map((item) => <TabLink key={item[0]} item={item} />)}
             <Link to="/add" aria-label={draft ? "Resume workout" : "Start workout"} className="relative mx-auto flex h-[60px] w-[60px] -translate-y-3 items-center justify-center rounded-full bg-ink text-bg transition active:scale-90">

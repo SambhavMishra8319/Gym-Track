@@ -106,7 +106,7 @@ export function PageHeader({ title, sub, back, plate, action, children }) {
       <header className="flood flood-top mb-6 pb-7">
         <FloodBackground plate={plate} />
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="display">{title}</h1>
+          <h1 className="display"><Rise text={title} /></h1>
           {action}
         </div>
         {sub && <p className="mt-3 max-w-[26ch] text-lg font-semibold leading-snug sm:max-w-none">{sub}</p>}
@@ -122,7 +122,7 @@ export function PageHeader({ title, sub, back, plate, action, children }) {
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="title break-words text-[32px] sm:text-5xl">{title}</h1>
+        <h1 className="title break-words text-[34px] sm:text-6xl">{title}</h1>
         {sub && <p className="mt-1.5 text-muted">{sub}</p>}
       </div>
       {children}
@@ -130,13 +130,29 @@ export function PageHeader({ title, sub, back, plate, action, children }) {
   );
 }
 
+/** A headline whose letters come up from behind an edge, one after the other. */
+export const Rise = ({ text }) => (
+  <>
+    <span className="sr-only">{text}</span>
+    <span aria-hidden>
+      {text.split(" ").map((word, w, all) => (
+        <span key={w}>
+          <span className="-mb-[0.22em] -mr-[0.1em] inline-block overflow-clip pb-[0.22em] pr-[0.1em] align-top">
+            {[...word].map((letter, i) => <span key={i} className="rise inline-block" style={{ animationDelay: `${(all.slice(0, w).join("").length + i) * 28}ms` }}>{letter}</span>)}
+          </span>{w < all.length - 1 && " "}
+        </span>
+      ))}
+    </span>
+  </>
+);
+
 export const FloodBackground = ({ plate }) => (
   <div className="flood-bg flood-in" aria-hidden>{plate && <div className="plate-face"><div className="roll-in"><PlateFace kg={plate} /></div></div>}</div>
 );
 
 export function Section({ title, action, children, className = "" }) {
   return (
-    <section className={`mt-9 ${className}`}>
+    <section className={`reveal mt-10 ${className}`}>
       <div className="mb-3 flex min-h-[32px] items-center justify-between gap-3">
         <h2 className="title text-xl">{title}</h2>
         {action}

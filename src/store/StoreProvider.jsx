@@ -11,7 +11,7 @@ export const useStore = () => useContext(StoreContext);
 const DEFAULT_SETTINGS = {
   weightUnit: "kg",
   goal: "build muscle",
-  theme: "dark",
+  theme: "light",
   weeklyGoal: 4,
   restSeconds: 90,
   autoRest: true,

@@ -12,6 +12,7 @@
     "check:release": "node scripts/release-check.mjs",
     "emulator": "npx firebase-tools@latest emulators:start --only auth,firestore --project demo-gymtrack",
     "test:e2e": "node tests/e2e/run.mjs",
+    "icons": "node scripts/make-icons.mjs",
     "store:shots": "node scripts/store-shots.mjs"
   },
   "dependencies": {
