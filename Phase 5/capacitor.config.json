@@ -1,0 +1,24 @@
+{
+  "appId": "com.sambhav.gymtrack",
+  "appName": "GymTrack",
+  "webDir": "dist",
+  "backgroundColor": "#ece4d6",
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 3000,
+      "backgroundColor": "#ece4d6",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "iconColor": "#B5532F",
+      "smallIcon": "ic_stat_gymtrack"
+    }
+  },
+  "android": {
+    "minWebViewVersion": 92
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

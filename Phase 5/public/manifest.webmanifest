@@ -1,0 +1,13 @@
+{
+  "name": "GymTrack",
+  "short_name": "GymTrack",
+  "description": "Workout log, plans, food diary and progress charts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ece4d6",
+  "theme_color": "#ece4d6",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-mark.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
