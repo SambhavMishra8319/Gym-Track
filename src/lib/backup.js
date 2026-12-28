@@ -6,7 +6,7 @@ export const DATA_COLLECTIONS = ["workouts", "templates", "weights", "bodyMetric
 const MAX_ENTRY = 900_000; // Firestore refuses documents over 1 MiB
 const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v || ""));
-const isExerciseList = (v) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.name === "string" && Array.isArray(e.sets) && e.sets.every(isObject));
+const isExerciseList = (v) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.name === "string" && Array.isArray(e.sets) && e.sets.every((s) => isObject(s) && (s.drops === undefined || (Array.isArray(s.drops) && s.drops.every(isObject)))));
 
 /** What each kind of entry needs so that no screen can break on it. */
 const VALID = {

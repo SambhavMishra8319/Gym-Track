@@ -5,6 +5,7 @@ import { useSession } from "../store/SessionProvider";
 import { useStore } from "../store/StoreProvider";
 import { clock } from "../lib/dates";
 import { restStep } from "../lib/rest";
+import { nextSet } from "../lib/superset";
 import { buzz, cancelRestAlert, chime, inBackground } from "../native";
 
 /** Counts against the wall clock, so it stays right after the phone has been locked. */
@@ -47,9 +48,9 @@ export function RestBar() {
       <span className="num text-[42px] leading-[0.95]">{left > 0 ? clock(left) : "Go"}</span>
     </span>
   );
-  const next = draft?.exercises.map((ex) => [ex, ex.sets.findIndex((s) => !s.done)]).find(([, i]) => i >= 0);
+  const next = draft && nextSet(draft.exercises);
   if (big) {
-    return <RestDial left={left} pct={pct} next={next && `${next[0].name}, set ${next[1] + 1}`} onClose={() => setBig(false)} onAdjust={adjustRest} onSkip={stopRest} />;
+    return <RestDial left={left} pct={pct} next={next && `${next.ex.name}, set ${next.index + 1}`} onClose={() => setBig(false)} onAdjust={adjustRest} onSkip={stopRest} />;
   }
   return (
     <section aria-label="Rest timer" className="fixed inset-x-0 z-30 px-3 lg:left-60" style={{ bottom: draft ? "calc(var(--bottom) + 16px)" : "calc(var(--bottom) + 82px)" }}>

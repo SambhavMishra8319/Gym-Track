@@ -23,7 +23,13 @@ export function parseWeight(value) {
 }
 const num = (v) => (isNumeric(v) ? Number(v) : 0);
 
-export const setVolume = (set) => num(set.reps) * parseWeight(set.weight);
+/**
+ * A drop set is one set with `drops`: lighter steps done straight after it without rest.
+ * This lists every step on its own, the set itself first.
+ */
+export const steps = ({ drops, ...set }) => [set, ...(drops || []).map((d) => ({ ...d, ...(set.warmup ? { warmup: true } : {}) }))];
+
+export const setVolume = (set) => steps(set).reduce((sum, s) => sum + num(s.reps) * parseWeight(s.weight), 0);
 
 /** Epley estimate. Past ~15 reps the formula stops meaning anything, so it returns 0. */
 export function estimate1RM(weight, reps) {
@@ -35,6 +41,9 @@ export function estimate1RM(weight, reps) {
 
 export const hasValues = (set, type) => FIELDS[type].some((f) => set[f] !== "" && set[f] !== undefined && set[f] !== null);
 
+/** The shape of a set without its numbers, for plans. */
+export const outline = (set) => ({ ...(set?.warmup ? { warmup: true } : {}), ...(set?.drops?.length ? { drops: set.drops.map(() => ({})) } : {}) });
+
 /** Warm-ups are kept in the log but never count as volume, working sets or records. */
 const working = (sets) => (sets || []).filter((s) => !s.warmup);
 
@@ -45,7 +54,7 @@ export function summarize(workout) {
   for (const ex of workout.exercises || []) {
     for (const s of working(ex.sets)) {
       sets += 1;
-      reps += num(s.reps);
+      reps += steps(s).reduce((sum, x) => sum + num(x.reps), 0);
       volume += setVolume(s);
     }
   }
@@ -53,6 +62,7 @@ export function summarize(workout) {
 }
 
 export function formatSet(set, type, unit) {
+  if (set.drops?.length) return steps(set).map((s) => formatSet(s, type, unit)).join(" → ");
   const weight = isNumeric(set.weight) && Number(set.weight) > 0 ? `${toDisplay(set.weight, unit)} ${unit}` : set.weight && !isNumeric(set.weight) ? String(set.weight) : "";
   const suffix = (v, u) => (isNumeric(v) ? `${v} ${u}` : v || "");
   const parts = {
@@ -78,12 +88,14 @@ export function buildHistory(workouts) {
       }
       const session = { date: workoutDate(w), workoutId: w.id, sets: ex.sets, notes: ex.notes || "", topWeight: 0, topReps: 0, e1rm: 0, volume: 0 };
       for (const s of working(ex.sets)) {
-        const weight = parseWeight(s.weight);
-        if (weight > session.topWeight || (weight === session.topWeight && num(s.reps) > session.topReps)) {
-          session.topWeight = weight;
-          session.topReps = num(s.reps);
+        for (const step of steps(s)) {
+          const weight = parseWeight(step.weight);
+          if (weight > session.topWeight || (weight === session.topWeight && num(step.reps) > session.topReps)) {
+            session.topWeight = weight;
+            session.topReps = num(step.reps);
+          }
+          session.e1rm = Math.max(session.e1rm, estimate1RM(step.weight, step.reps));
         }
-        session.e1rm = Math.max(session.e1rm, estimate1RM(s.weight, s.reps));
         session.volume += setVolume(s);
       }
       map.get(name).sessions.push(session);
@@ -127,7 +139,7 @@ export function findRecords(workout, otherWorkouts) {
     if (typeOf(ex) !== "strength" || !history.has(name)) continue;
     const best = bestOf(history.get(name));
     let top = null;
-    for (const s of ex.sets || []) {
+    for (const s of (ex.sets || []).flatMap(steps)) {
       const kind = recordKind(s, best);
       if (kind && (!top || estimate1RM(s.weight, s.reps) > estimate1RM(top.set.weight, top.set.reps))) top = { name, kind, set: s };
     }

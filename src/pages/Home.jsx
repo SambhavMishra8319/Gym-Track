@@ -139,7 +139,7 @@ function PeekWorkout({ workout: w }) {
       <ul className="mt-3 text-sm font-semibold">
         {(w.exercises || []).slice(0, 4).map((e, i) => {
           const best = [...(e.sets || [])].filter((x) => !x.warmup).sort((a, b) => parseWeight(b.weight) - parseWeight(a.weight))[0];
-          return <li key={i} className="flex items-baseline justify-between gap-3 border-t border-line py-1.5"><span className="truncate">{e.name}</span><span className="num shrink-0 text-lg">{best ? formatSet(best, typeOf(e), unit) : "–"}</span></li>;
+          return <li key={i} className="flex items-baseline justify-between gap-3 border-t border-line py-1.5"><span className="truncate">{e.name}</span><span className="num shrink-0 text-lg">{best ? formatSet({ ...best, drops: undefined }, typeOf(e), unit) : "–"}</span></li>;
         })}
       </ul>
       <Link className="btn-soft mt-3 w-full" to={`/history/${w.id}`}>Open workout <ArrowRight size={18} aria-hidden /></Link>

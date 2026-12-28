@@ -5,6 +5,7 @@ import { todayKey } from "../lib/dates";
 import { FIELDS, hasValues, typeOf } from "../lib/training";
 import { findExercise, getExerciseMuscleGroup, normalizeExerciseName } from "../data/exerciseDatabase";
 import { toDisplay, toKg } from "../lib/units";
+import { tidy } from "../lib/superset";
 import { buzz, cancelRestAlert, scheduleRestAlert } from "../native";
 
 // The workout in progress. It is written to disk on every change, so a crash, a phone call or a
@@ -46,14 +47,16 @@ export function SessionProvider({ children }) {
   const makeExercise = useCallback(
     (ex, done = false) => {
       const type = typeOf(ex);
+      const typed = (s) => Object.fromEntries(FIELDS[type].map((f) => [f, f === "weight" ? toDisplay(s[f], unit) : s[f] === undefined || s[f] === null ? "" : String(s[f])]));
       const sets = (ex.sets?.length ? ex.sets : [{}, {}, {}]).map((s) => ({
-        ...Object.fromEntries(FIELDS[type].map((f) => [f, f === "weight" ? toDisplay(s[f], unit) : s[f] === undefined || s[f] === null ? "" : String(s[f])])),
+        ...typed(s),
+        ...(s.drops?.length ? { drops: s.drops.map((d) => ({ ...typed(d), id: newId() })) } : {}),
         ...(s.warmup ? { warmup: true } : {}),
         id: newId(),
         done: done && hasValues(s, type),
       }));
       const known = getExerciseMuscleGroup(ex.name);
-      return { id: newId(), name: ex.name, type, muscleGroup: known !== "Custom" ? known : ex.muscleGroup || "Custom", notes: ex.notes || "", target: ex.target || "", sets };
+      return { id: newId(), name: ex.name, type, muscleGroup: known !== "Custom" ? known : ex.muscleGroup || "Custom", notes: ex.notes || "", target: ex.target || "", ...(ex.superset ? { superset: ex.superset } : {}), sets };
     },
     [unit]
   );
@@ -79,8 +82,8 @@ export function SessionProvider({ children }) {
   useEffect(() => {
     setDraft((d) => {
       if (!d || d.unit === unit) return d;
-      const convert = (v) => toDisplay(toKg(v, d.unit), unit);
-      return { ...d, unit, exercises: d.exercises.map((ex) => ({ ...ex, sets: ex.sets.map((s) => ("weight" in s ? { ...s, weight: convert(s.weight) } : s)) })) };
+      const convert = (s) => ("weight" in s ? { ...s, weight: toDisplay(toKg(s.weight, d.unit), unit), ...(s.drops ? { drops: s.drops.map(convert) } : {}) } : s);
+      return { ...d, unit, exercises: d.exercises.map((ex) => ({ ...ex, sets: ex.sets.map(convert) })) };
     });
   }, [unit]);
 
@@ -117,7 +120,9 @@ export function SessionProvider({ children }) {
   const result = useCallback(() => {
     const d = draftRef.current;
     if (!d) return null;
-    const exercises = d.exercises
+    const stored = (s, type) => Object.fromEntries(FIELDS[type].map((f) => [f, f === "weight" ? toKg(s[f], unit) : s[f] !== "" && Number.isFinite(Number(s[f])) ? Number(s[f]) : s[f]]));
+    const dropsOf = (s) => (s.drops || []).filter((x) => x.reps !== "");
+    const exercises = tidy(d.exercises
       .map((ex) => ({
         name: normalizeExerciseName(ex.name),
         originalName: ex.name,
@@ -126,14 +131,16 @@ export function SessionProvider({ children }) {
         isCustom: !findExercise(ex.name),
         notes: ex.notes,
         target: ex.target,
+        ...(ex.superset ? { superset: ex.superset } : {}),
         sets: ex.sets
           .filter((s) => s.done)
           .map((s) => ({
-            ...Object.fromEntries(FIELDS[ex.type].map((f) => [f, f === "weight" ? toKg(s[f], unit) : s[f] !== "" && Number.isFinite(Number(s[f])) ? Number(s[f]) : s[f]])),
+            ...stored(s, ex.type),
+            ...(dropsOf(s).length ? { drops: dropsOf(s).map((x) => stored(x, ex.type)) } : {}),
             ...(s.warmup ? { warmup: true } : {}),
           })),
       }))
-      .filter((ex) => ex.sets.length)
+      .filter((ex) => ex.sets.length))
       .map((ex, order) => ({ ...ex, order }));
     if (!exercises.length) return null;
     const backdated = d.date !== todayKey();

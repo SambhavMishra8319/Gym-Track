@@ -4,7 +4,8 @@ import { Trophy } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
 import { PageHeader, Stat, useConfirm, useToast } from "../components/ui";
-import { findRecords, formatSet, summarize, typeOf } from "../lib/training";
+import { findRecords, formatSet, outline, summarize, typeOf } from "../lib/training";
+import { partners } from "../lib/superset";
 import { formatDate } from "../lib/dates";
 import { compact, volumeIn } from "../lib/units";
 import { normalizeExerciseName } from "../data/exerciseDatabase";
@@ -34,7 +35,7 @@ export default function WorkoutDetail() {
     toast("Workout deleted.");
   };
   const asPlan = () => {
-    save("templates", { name: w.name || `Plan from ${formatDate(w.date, { day: "numeric", month: "short" })}`, type: "Custom", focus: "Saved from a workout", createdAt: new Date().toISOString(), exercises: w.exercises.map((e) => ({ name: e.name, type: typeOf(e), muscleGroup: e.muscleGroup || "", target: String(e.target || e.sets[0]?.reps || ""), sets: e.sets.map((x) => (x.warmup ? { warmup: true } : {})) })) }, newId());
+    save("templates", { name: w.name || `Plan from ${formatDate(w.date, { day: "numeric", month: "short" })}`, type: "Custom", focus: "Saved from a workout", createdAt: new Date().toISOString(), exercises: w.exercises.map((e) => ({ name: e.name, type: typeOf(e), muscleGroup: e.muscleGroup || "", target: String(e.target || e.sets[0]?.reps || ""), ...(e.superset ? { superset: e.superset } : {}), sets: e.sets.map(outline) })) }, newId());
     toast("Saved to your plans.");
   };
 
@@ -49,13 +50,15 @@ export default function WorkoutDetail() {
       {w.notes && <p className="card mt-3">{w.notes}</p>}
       <div className="mt-7 grid gap-3 md:grid-cols-2">
         {(w.exercises || []).map((ex, i) => {
+          const withNames = partners(w.exercises, ex).map((e) => e.name).join(" + ");
           const record = records.find((r) => r.name === normalizeExerciseName(ex.name));
           return (
             <section key={i} className="card">
               <h2 className="title text-lg"><Link className="hover:underline" to={`/exercises/${encodeURIComponent(normalizeExerciseName(ex.name))}`}>{ex.name}</Link></h2>
+              {withNames && <p className="mt-1 text-sm font-semibold text-accenttext">Superset with {withNames}</p>}
               {record && <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-accenttext"><Trophy size={15} aria-hidden /> {record.kind === "weight" ? "Heaviest at the time" : "Best estimated max at the time"}</p>}
               <ol className="mt-3 space-y-2">
-                {(ex.sets || []).map((set, j) => <li key={j} className="flex gap-4"><span className="w-5 text-muted">{set.warmup ? <abbr title="Warm-up" className="no-underline">W</abbr> : j + 1}</span><span className="num text-2xl leading-6">{formatSet(set, typeOf(ex), unit)}</span></li>)}
+                {(ex.sets || []).map((set, j) => <li key={j} className="flex gap-4"><span className="w-5 shrink-0 text-muted">{set.warmup ? <abbr title="Warm-up" className="no-underline">W</abbr> : j + 1}</span><span className="num text-2xl leading-6">{formatSet(set, typeOf(ex), unit)}</span></li>)}
               </ol>
               {ex.notes && <p className="mt-3 border-t border-line pt-3 text-sm text-muted">{ex.notes}</p>}
             </section>

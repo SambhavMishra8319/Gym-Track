@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowRight, ArrowUp, Check, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, Copy, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
 import { Field, PageHeader, Section, Sheet, useConfirm, useToast } from "../components/ui";
 import { ExercisePicker } from "../components/ExercisePicker";
 import { PROGRAMS, workoutPlans } from "../data/workoutPlans";
 import { DAYS, planMinutes } from "../lib/plan";
-import { typeOf } from "../lib/training";
+import { outline, typeOf } from "../lib/training";
+import { blocksOf, moveExercise, tidy, toggleLink } from "../lib/superset";
+import { newId } from "../utils/nutrition";
 
 const targetOf = (e) => e.target || e.sets?.[0]?.reps || e.sets?.[0]?.duration || e.sets?.[0]?.time || "";
 const UNIT = { strength: "reps", duration: "sec", cardio: "min", carry: "m" };
@@ -33,7 +35,7 @@ export default function Templates() {
     id: asCopy ? undefined : plan.id,
     name: asCopy ? `${plan.name} (mine)` : plan.name,
     day: plan.day ?? "",
-    exercises: plan.exercises.map((e, i) => ({ key: i, name: e.name, type: typeOf(e), muscleGroup: e.muscleGroup || "", sets: e.sets?.length || 1, target: String(targetOf(e)) })),
+    exercises: plan.exercises.map((e, i) => ({ key: i, name: e.name, type: typeOf(e), muscleGroup: e.muscleGroup || "", sets: e.sets?.length || 1, target: String(targetOf(e)), outlines: (e.sets || []).map(outline), ...(e.superset ? { superset: e.superset } : {}) })),
   });
   const store = (plan) => {
     const { id, ...rest } = plan;
@@ -69,8 +71,8 @@ export default function Templates() {
         <Sheet title={view.name} onClose={() => setView(null)}>
           <p className="-mt-2 mb-4 text-muted">{view.focus}. About {planMinutes(view)} min.</p>
           <ol className="divide-y divide-line">
-            {view.exercises.map((e, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-semibold">{e.name}</span><span className="num shrink-0 text-lg text-muted">{e.sets?.length || 1} × {targetOf(e) || "–"} <span className="text-sm">{UNIT[typeOf(e)]}</span></span></li>
+            {blocksOf(view.exercises).flatMap((block) => block.map((e, n) => [e, block.length > 1 && n === 0])).map(([e, first], i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-semibold">{first && <span className="block text-sm text-accenttext">Superset</span>}{e.superset && <span className="text-accenttext" aria-hidden>+ </span>}{e.name}</span><span className="num shrink-0 text-lg text-muted">{e.sets?.length || 1} × {targetOf(e) || "–"} <span className="text-sm">{UNIT[typeOf(e)]}</span></span></li>
             ))}
           </ol>
           <div className="mt-5 flex gap-2">
@@ -105,11 +107,8 @@ function PlanEditor({ initial, onSave, onClose }) {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState("");
   const set = (i, patch) => setPlan({ ...plan, exercises: plan.exercises.map((e, j) => (i === j ? { ...e, ...patch } : e)) });
-  const move = (i, by) => {
-    const next = [...plan.exercises];
-    next.splice(i + by, 0, next.splice(i, 1)[0]);
-    setPlan({ ...plan, exercises: next });
-  };
+  const move = (i, by) => setPlan({ ...plan, exercises: moveExercise(plan.exercises, plan.exercises[i], by) });
+  const linked = (i) => Boolean(plan.exercises[i].superset) && plan.exercises[i].superset === plan.exercises[i + 1]?.superset;
   const submit = (e) => {
     e.preventDefault();
     if (!plan.name.trim()) return setError("Give the plan a name.");
@@ -118,7 +117,7 @@ function PlanEditor({ initial, onSave, onClose }) {
       id: plan.id,
       name: plan.name.trim(),
       day: plan.day === "" ? null : Number(plan.day),
-      exercises: plan.exercises.map(({ name, type, muscleGroup, sets, target }) => ({ name, type, muscleGroup, target: target.trim(), sets: Array.from({ length: Math.min(12, Math.max(1, Number(sets) || 1)) }, () => ({})) })),
+      exercises: plan.exercises.map(({ name, type, muscleGroup, sets, target, outlines, superset }) => ({ name, type, muscleGroup, target: target.trim(), ...(superset ? { superset } : {}), sets: Array.from({ length: Math.min(12, Math.max(1, Number(sets) || 1)) }, (_, i) => outlines?.[i] || {}) })),
     });
   };
   return (
@@ -133,12 +132,16 @@ function PlanEditor({ initial, onSave, onClose }) {
                 <div className="flex items-center"><span className="min-w-0 flex-1 truncate font-semibold">{e.name}</span>
                   <button type="button" className="icon-btn !h-10 !w-10" disabled={i === 0} aria-label={`Move ${e.name} up`} onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
                   <button type="button" className="icon-btn !h-10 !w-10" disabled={i === plan.exercises.length - 1} aria-label={`Move ${e.name} down`} onClick={() => move(i, 1)}><ArrowDown size={18} /></button>
-                  <button type="button" className="icon-btn !h-10 !w-10" aria-label={`Remove ${e.name}`} onClick={() => setPlan({ ...plan, exercises: plan.exercises.filter((_, j) => j !== i) })}><X size={18} /></button>
+                  <button type="button" className="icon-btn !h-10 !w-10" aria-label={`Remove ${e.name}`} onClick={() => setPlan({ ...plan, exercises: tidy(plan.exercises.filter((_, j) => j !== i)) })}><X size={18} /></button>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <label className="text-sm text-muted">Sets<input inputMode="numeric" className="field num mt-1 text-lg" value={e.sets} onChange={(ev) => set(i, { sets: ev.target.value.replace(/\D/g, "").slice(0, 2) })} /></label>
                   <label className="text-sm text-muted">Target {UNIT[e.type]}<input className="field num mt-1 text-lg" maxLength={8} placeholder="8" value={e.target} onChange={(ev) => set(i, { target: ev.target.value })} /></label>
                 </div>
+                {i < plan.exercises.length - 1 && (
+                  <button type="button" className={`mt-2 flex min-h-[44px] items-center gap-1.5 text-sm font-bold ${linked(i) ? "text-accenttext" : "text-muted"}`} aria-pressed={linked(i)} aria-label={`Superset ${e.name} with ${plan.exercises[i + 1].name}`}
+                    onClick={() => setPlan({ ...plan, exercises: toggleLink(plan.exercises, i, newId()) })}><Link2 size={18} aria-hidden /> {linked(i) ? "Superset with the next one" : "Make a superset with the next one"}</button>
+                )}
               </li>
             ))}
           </ul>

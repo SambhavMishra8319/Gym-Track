@@ -37,6 +37,23 @@ const scenarios = {
     const after = (await stored(`${G}workouts`)).legacy; assert.equal(after.exercises[0].sets[1].weight, "20/20"); assert.equal(after.exercises[1].sets[0].duration, "3 x 45 sec"); assert.equal(after.createdAt, before.createdAt);
     await tap("Delete"); await tap("Delete"); await sleep(300); assert.equal((await stored(`${G}workouts`)).legacy, undefined);
   } },
+  "drop sets and supersets": { data: seed(), width: 360, fn: async ({ p, tap, fill, see, unseen, stored, go }) => {
+    const shot = (n) => p.screenshot({ path: `${SHOTS}/superset-${n}.png`, fullPage: true });
+    await go("/add"); await tap("Empty workout"); await tap("Add exercise"); await fill("Search exercises", "incline bench press"); await tap("Incline Bench Press");
+    await fill("Set 1 kg", "17"); await fill("Set 1 Reps", "15"); await tap("Add drop to set 1"); await tap("Set 1 done"); await see("Enter the reps for each drop");
+    await fill("Set 1 drop 1 kg", "15"); await fill("Set 1 drop 1 Reps", "10"); await tap("Add drop to set 1"); await fill("Set 1 drop 2 kg", "10"); await fill("Set 1 drop 2 Reps", "6"); await shot("1-drop");
+    await tap("Set 1 done"); await see("1/3 sets"); await see("Rest"); await tap("Skip rest"); await tap("Set 2 done"); await see("2/3 sets"); await tap("Skip rest"); // set 2 repeats the drops
+    await tap("Remove drop 2 from set 3"); await tap("Remove drop 1 from set 3"); await tap("Remove last set");
+    await tap("Superset Incline Bench Press"); await tap("Choose a new exercise"); await fill("Search exercises", "chest fly"); await tap("Chest Fly"); await see("Next: Chest Fly, set 1");
+    await tap("Set 2 done"); await tap("Set 1 done"); await tap("Set 1 done"); await sleep(300); assert.equal(await p.$("section[aria-label='Rest timer']"), null, "no rest inside a round");
+    await fill("Set 1 kg", "17"); await p.evaluate(() => { const c = document.querySelector('section[aria-label="Chest Fly"]'); c.querySelector('[aria-label="Set 1 done"]').click(); }); await sleep(300); assert.ok(await p.$("section[aria-label='Rest timer']"), "rest after the round"); await shot("2-pair");
+    await p.reload({ waitUntil: "load" }); await see("Superset"); await tap("Set 2 done"); await tap("Finish"); await tap("Save 3 sets"); await see("Workout saved");
+    const [id, w] = Object.entries(await stored(`${G}workouts`)).find(([, x]) => x.date === day(0));
+    assert.deepEqual(w.exercises[0].sets[1], { weight: 17, reps: 15, drops: [{ weight: 15, reps: 10 }, { weight: 10, reps: 6 }] }); assert.ok(w.exercises[0].superset); assert.equal(w.exercises[0].superset, w.exercises[1].superset);
+    await go(`/history/${id}`); await see("Superset with Chest Fly"); await see("17 kg × 15 → 15 kg × 10 → 10 kg × 6"); await sleep(1500); assert.match(await p.evaluate(() => document.querySelector("main").innerText), /\b3\s+Sets/); await shot("3-detail"); await tap("Save as plan"); await go(`/history/${id}`); await tap("Edit"); await see("Editing workout"); assert.equal(await p.$eval('[aria-label="Set 2 drop 2 Reps"]', (e) => e.value), "6"); await tap("Drop changes"); await tap("Drop changes");
+    await go("/templates"); await tap("Any day"); await see("Superset"); await tap("Edit plan"); await shot("4-plan"); await tap("Save plan"); await tap("Any day"); await tap("Start workout"); await see("Next: Incline Bench Press, set 1"); assert.equal(await p.$eval('[aria-label="Set 1 drop 1 kg"]', (e) => e.placeholder), "15"); await shot("5-again");
+    await tap("Options for Chest Fly"); await tap("Take out of superset"); await unseen("Next: Incline");
+  } },
   "warm-ups don't count": { data: seed(), fn: async ({ tap, fill, see, stored, go }) => {
     await go("/add"); await tap("Empty workout"); await tap("Add exercise"); await fill("Search exercises", "leg press"); await tap("Leg Press"); await tap("Warm-up, set 1"); await fill("Set 1 kg", "500"); await fill("Set 1 Reps", "5"); await tap("Set 1 done"); await fill("Set 2 kg", "50"); await fill("Set 2 Reps", "8"); await tap("Set 2 done");
     await tap("Finish"); await tap("Save"); await see("Workout saved"); await see("400");
@@ -84,7 +101,7 @@ const scenarios = {
       const t = await p.touchscreen.touchStart(x, y); for (const k of [0.3, 0.7, 1]) await t.move(x + dx * k, y + dy * k); await t.end(); await sleep(500);
     };
     await go("/"); await see("This week"); await sleep(900); await pull(".touch-pan-y", 120, 0); await see("Last week"); assert.equal(await p.$('[aria-expanded="true"]'), null, "a swipe must not count as a tap");
-    await tap("Tuesday"); await see("Open workout"); await pull(".touch-pan-y", -120, 0); await see("This week"); await unseen("Open workout"); await pull(".touch-pan-y", -120, 0); await see("This week"); await tap("Previous week"); await see("Last week");
+    await tap(new Date().toLocaleDateString("en-GB", { weekday: "long" })); await see("Open workout"); await pull(".touch-pan-y", -120, 0); await see("This week"); await unseen("Open workout"); await pull(".touch-pan-y", -120, 0); await see("This week"); await tap("Previous week"); await see("Last week");
     await go("/templates"); await tap("Monday Chest + Triceps A"); await pull("dialog h2", 0, 60); assert.ok(await p.$("dialog[open]"), "a short pull springs back"); await pull("dialog h2", 0, 180); assert.equal(await p.$("dialog[open]"), null);
     await tap("Monday Chest + Triceps A"); await tap("Start workout"); await tap("Set 1 done"); await see("New best"); await tap("Show the rest timer"); await see("Flat Bench Press, set 2"); await tap("15 seconds more"); await p.keyboard.press("Escape"); await sleep(300); assert.equal(await p.$("dialog[open]"), null); await tap("Show the rest timer"); await tap("Skip rest"); await sleep(200); assert.equal(await p.$("dialog[open], section[aria-label='Rest timer']"), null);
   } },

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowUp, Calculator, Check, ChevronDown, LineChart, Minus, MoreHorizontal, Plus, Repeat, RotateCcw, Trash2, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Calculator, Check, ChevronDown, CornerDownRight, LineChart, Link2, Minus, MoreHorizontal, Plus, Repeat, RotateCcw, Trash2, Trophy, Unlink2, X } from "lucide-react";
 import { useStore } from "../store/StoreProvider";
 import { useSession } from "../store/SessionProvider";
 import { Count, Field, FloodBackground, PageHeader, Rise, Section, Sheet, useConfirm, useToast } from "../components/ui";
@@ -8,7 +8,8 @@ import { ExercisePicker } from "../components/ExercisePicker";
 import { PlateCalculator } from "../components/PlateCalculator";
 import { RecordBurst } from "../components/RecordBurst";
 import { SideLoad } from "../components/Barbell";
-import { bestOf, buildHistory, FIELDS, findRecords, formatSet, hasValues, recordKind, suggestNext, summarize } from "../lib/training";
+import { bestOf, buildHistory, FIELDS, findRecords, formatSet, hasValues, recordKind, steps, suggestNext, summarize } from "../lib/training";
+import { blocksOf, endsRound, joinSuperset, leaveSuperset, moveExercise, nextSet, partners, tidy } from "../lib/superset";
 import { clock, relativeDay, todayKey } from "../lib/dates";
 import { compact, PLATES, platesFor, toDisplay, toKg, volumeIn } from "../lib/units";
 import { findExercise, normalizeExerciseName } from "../data/exerciseDatabase";
@@ -19,6 +20,8 @@ import { buzz, keepAwake, primeSound, shareText } from "../native";
 
 const LABELS = { weight: null, reps: "Reps", distance: { cardio: "Km", carry: "Metres" }, time: "Min", duration: "Sec" };
 const labelOf = (field, type, unit) => (field === "weight" ? unit : typeof LABELS[field] === "object" ? LABELS[field][type] : LABELS[field]);
+const blank = (type) => Object.fromEntries(FIELDS[type].map((f) => [f, ""]));
+const inKg = (s, unit) => ({ ...s, weight: toKg(s.weight, unit), ...(s.drops ? { drops: s.drops.map((d) => inKg(d, unit)) } : {}) });
 /** The one field a plan target such as "8" or "60" refers to. */
 const TARGET_FIELD = { strength: "reps", duration: "duration", cardio: "time", carry: "distance" };
 
@@ -85,12 +88,13 @@ function Elapsed({ since }) {
 }
 
 function LiveWorkout({ onFinished }) {
-  const { draft, patch, patchExercise, makeExercise, startRest, result, finish, discard } = useSession();
+  const { draft, patch, patchExercise, makeExercise, startRest, stopRest, result, finish, discard } = useSession();
   const { workouts, unit, settings } = useStore();
   const confirm = useConfirm();
   const toast = useToast();
   const navigate = useNavigate();
-  const [picker, setPicker] = useState(null); // "add" or the id of the exercise being swapped
+  const [picker, setPicker] = useState(null); // "add", { superset: id } or the id of the exercise being swapped
+  const [pairing, setPairing] = useState(null);
   const [menu, setMenu] = useState(null);
   const [plates, setPlates] = useState(null);
   const [finishing, setFinishing] = useState(false);
@@ -108,23 +112,21 @@ function LiveWorkout({ onFinished }) {
   const doneCount = allSets.filter((s) => s.done).length;
   const unticked = allSets.filter((s) => !s.done && hasValues(s, s.type)).length;
 
-  const current = draft.exercises.find((ex) => ex.sets.some((s) => !s.done))?.id;
+  const next = nextSet(draft.exercises);
 
   const setExercises = (exercises) => patch({ exercises });
   const move = (id, by) => {
-    const next = [...draft.exercises];
-    const i = next.findIndex((e) => e.id === id);
-    const [ex] = next.splice(i, 1);
-    next.splice(Math.max(0, i + by), 0, ex);
-    setExercises(next);
+    setExercises(moveExercise(draft.exercises, draft.exercises.find((e) => e.id === id), by));
     setMenu(null);
   };
   const pick = (chosen) => {
-    if (picker === "add") {
+    const mate = draft.exercises.find((e) => e.id === picker?.superset);
+    if (picker === "add" || mate) {
       const previous = history.get(chosen.name)?.sessions.at(-1);
-      setExercises([...draft.exercises, makeExercise({ ...chosen, sets: Array.from({ length: Math.min(6, previous?.sets.length || 3) }, () => ({})) })]);
+      const added = makeExercise({ ...chosen, sets: Array.from({ length: mate?.sets.length || Math.min(6, previous?.sets.length || 3) }, () => ({})) });
+      setExercises(mate ? joinSuperset(draft.exercises, mate, added, newId()) : [...draft.exercises, added]);
     } else {
-      setExercises(draft.exercises.map((e) => (e.id === picker ? { ...makeExercise({ ...chosen, target: e.type === chosen.type ? e.target : "", sets: e.sets.map(() => ({})) }), id: e.id } : e)));
+      setExercises(draft.exercises.map((e) => (e.id === picker ? { ...makeExercise({ ...chosen, target: e.type === chosen.type ? e.target : "", superset: e.superset, sets: e.sets.map(() => ({})) }), id: e.id } : e)));
     }
     setPicker(null);
   };
@@ -136,13 +138,24 @@ function LiveWorkout({ onFinished }) {
     const filled = Object.fromEntries(FIELDS[ex.type].map((f) => [f, set[f] !== "" ? set[f] : hints[f] || ""]));
     if (!hasValues(filled, ex.type)) return toast(`Enter ${ex.type === "strength" ? "your reps" : "a value"} first.`, "bad");
     if (ex.type === "strength" && !filled.reps) return toast("Enter your reps first.", "bad");
-    patchExercise(ex.id, (e) => ({ sets: e.sets.map((s, i) => (i === index ? { ...s, ...filled, done: true } : s)) }));
+    const drops = set.drops?.map((d, j) => ({ ...d, ...Object.fromEntries(FIELDS[ex.type].map((f) => [f, d[f] !== "" ? d[f] : hints.drops[j][f]])) }));
+    if (drops?.some((d) => !d.reps)) return toast("Enter the reps for each drop, or remove it.", "bad");
+    patchExercise(ex.id, (e) => ({
+      sets: e.sets.map((s, i) => {
+        if (i === index) return { ...s, ...filled, ...(drops ? { drops } : {}), done: true };
+        // The next set usually repeats the drops, so it gets the same rows unless it was already touched.
+        const untouched = !s.done && !s.warmup && !s.drops?.length && !hasValues(s, ex.type);
+        return i === index + 1 && drops?.length && untouched && !editing ? { ...s, drops: drops.map(() => ({ ...blank(ex.type), id: newId() })) } : s;
+      }),
+    }));
     primeSound();
-    const kg = toKg(filled.weight, unit);
-    const isRecord = ex.type === "strength" && !editing && recordKind({ ...set, ...filled, weight: kg }, bestOf(history.get(normalizeExerciseName(ex.name))));
-    if (isRecord) setRecord({ id: set.id, name: ex.name, text: formatSet({ ...filled, weight: kg }, "strength", unit) });
+    const best = bestOf(history.get(normalizeExerciseName(ex.name)));
+    const isRecord = ex.type === "strength" && !editing && steps(inKg({ ...set, ...filled, drops }, unit)).find((s) => recordKind(s, best));
+    if (isRecord) setRecord({ id: set.id, name: ex.name, text: formatSet(isRecord, "strength", unit) });
     buzz(isRecord ? "success" : "light");
-    if (settings.autoRest && !editing && doneCount + 1 < allSets.length) startRest(settings.restSeconds);
+    if (editing) return;
+    if (!endsRound(draft.exercises, ex, index)) stopRest(); // straight on to the other half of the superset
+    else if (settings.autoRest && doneCount + 1 < allSets.length) startRest(settings.restSeconds);
   };
 
   const quit = async () => {
@@ -172,6 +185,7 @@ function LiveWorkout({ onFinished }) {
   };
 
   const menuExercise = draft.exercises.find((e) => e.id === menu);
+  const pairExercise = draft.exercises.find((e) => e.id === pairing);
   return (
     <>
       <header className="sticky top-0 z-20 -mx-4 mb-5 bg-flood px-4 pb-3 text-onflood sm:-mx-6 sm:px-6" style={{ paddingTop: "calc(var(--top) + 8px)", marginTop: "calc((var(--top) + 20px) * -1)" }}>
@@ -193,16 +207,29 @@ function LiveWorkout({ onFinished }) {
       <input aria-label="Workout name" className="title min-h-[44px] w-full bg-transparent text-[28px] placeholder:text-muted focus:outline-none" placeholder="Name this workout" maxLength={60} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
 
       <div className="mt-4 space-y-4">
-        {draft.exercises.map((ex) => (
-          <ExerciseCard key={ex.id} active={ex.id === current} ex={ex} entry={history.get(normalizeExerciseName(ex.name))} unit={unit} editing={editing}
-            onTick={tick} onMenu={() => setMenu(ex.id)} patch={(fn) => patchExercise(ex.id, fn)} />
-        ))}
+        {blocksOf(draft.exercises).map((block) => {
+          const cards = block.map((ex) => (
+            <ExerciseCard key={ex.id} active={ex === next?.ex} ex={ex} entry={history.get(normalizeExerciseName(ex.name))} unit={unit} editing={editing}
+              onTick={tick} onMenu={() => setMenu(ex.id)} onSuperset={block.length > 1 ? null : () => setPairing(ex.id)} patch={(fn) => patchExercise(ex.id, fn)} />
+          ));
+          if (block.length === 1) return cards;
+          return (
+            <div key={block[0].superset} role="group" aria-label={`Superset: ${block.map((e) => e.name).join(" and ")}`} className="relative space-y-1.5">
+              <span className="absolute -left-2.5 bottom-3 top-1 w-1 rounded-full bg-accent" aria-hidden />
+              <p className="flex items-baseline justify-between gap-3 px-1 text-sm">
+                <b className="text-accenttext">Superset</b>
+                <span className="min-w-0 truncate text-muted">{!editing && block.includes(next?.ex) ? `Next: ${next.ex.name}, set ${next.index + 1}` : "Rest after each round"}</span>
+              </p>
+              {cards}
+            </div>
+          );
+        })}
       </div>
       <button className={`${draft.exercises.length ? "btn-soft" : "btn-primary"} mt-4 w-full`} onClick={() => setPicker("add")}><Plus size={20} aria-hidden /> Add exercise</button>
       <button className="mt-4 min-h-[48px] w-full font-semibold text-bad" onClick={quit}>{editing ? "Drop changes" : "Discard workout"}</button>
 
       {record && <RecordBurst key={record.id} name={record.name} text={record.text} />}
-      {picker && <ExercisePicker title={picker === "add" ? "Add exercise" : "Swap for"} onPick={pick} onClose={() => setPicker(null)} />}
+      {picker && <ExercisePicker title={picker === "add" ? "Add exercise" : picker.superset ? "Superset with" : "Swap for"} onPick={pick} onClose={() => setPicker(null)} />}
       {plates !== null && <Sheet title="Plate calculator" onClose={() => setPlates(null)}><PlateCalculator initial={plates} /></Sheet>}
 
       {menuExercise && (
@@ -211,11 +238,25 @@ function LiveWorkout({ onFinished }) {
             <button className="row" onClick={() => move(menu, -1)} disabled={draft.exercises[0].id === menu}><ArrowUp size={20} /> Move up</button>
             <button className="row" onClick={() => move(menu, 1)} disabled={draft.exercises.at(-1).id === menu}><ArrowDown size={20} /> Move down</button>
             <button className="row" onClick={() => { setPicker(menu); setMenu(null); }}><Repeat size={20} /> Swap exercise</button>
+            <button className="row" onClick={() => { setPairing(menu); setMenu(null); }}><Link2 size={20} /> {menuExercise.superset ? "Add to this superset" : "Make a superset"}</button>
+            {menuExercise.superset && <button className="row" onClick={() => { setExercises(leaveSuperset(draft.exercises, menuExercise)); setMenu(null); }}><Unlink2 size={20} /> Take out of superset</button>}
             {menuExercise.type === "strength" && (
               <button className="row" onClick={() => { setPlates(menuExercise.sets.find((s) => !s.done && s.weight)?.weight || [...menuExercise.sets].reverse().find((s) => s.weight)?.weight || ""); setMenu(null); }}><Calculator size={20} /> Plates for this weight</button>
             )}
             <Link className="row" to={`/exercises/${encodeURIComponent(normalizeExerciseName(menuExercise.name))}`}><LineChart size={20} /> Technique and history</Link>
-            <button className="row text-bad" onClick={() => { setExercises(draft.exercises.filter((e) => e.id !== menu)); setMenu(null); }}><Trash2 size={20} /> Remove from workout</button>
+            <button className="row text-bad" onClick={() => { setExercises(tidy(draft.exercises.filter((e) => e.id !== menu))); setMenu(null); }}><Trash2 size={20} /> Remove from workout</button>
+          </div>
+        </Sheet>
+      )}
+
+      {pairExercise && (
+        <Sheet title={`Superset with ${pairExercise.name}`} onClose={() => setPairing(null)}>
+          <p className="-mt-2 mb-3 text-muted">Do one set of each in turn, then rest.</p>
+          <div className="-mx-2">
+            {draft.exercises.filter((e) => e !== pairExercise && !partners(draft.exercises, pairExercise).includes(e)).map((e) => (
+              <button key={e.id} className="row" onClick={() => { setExercises(joinSuperset(draft.exercises, pairExercise, e, newId())); setPairing(null); }}><Link2 size={20} /> {e.name}</button>
+            ))}
+            <button className="row" onClick={() => { setPicker({ superset: pairing }); setPairing(null); }}><Plus size={20} /> Choose a new exercise</button>
           </div>
         </Sheet>
       )}
@@ -250,7 +291,7 @@ function LiveWorkout({ onFinished }) {
 const tickAll = (draft, setExercises) =>
   setExercises(draft.exercises.map((ex) => ({ ...ex, sets: ex.sets.map((s) => ({ ...s, done: s.done || (hasValues(s, ex.type) && (ex.type !== "strength" || s.reps !== "")) })) })));
 
-function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch }) {
+function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, onSuperset, patch }) {
   const last = entry?.sessions.at(-1);
   const best = useMemo(() => bestOf(entry), [entry]);
   const next = ex.type === "strength" && !editing ? suggestNext(last, ex.target, unit) : null;
@@ -268,6 +309,24 @@ function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch 
         return [f, String((f === "weight" ? above || before : target || before || above) || "")];
       })
     );
+
+  const dropHintsFor = (index) =>
+    (ex.sets[index].drops || []).map((_, j) => {
+      const above = ex.sets[index - 1]?.drops?.[j];
+      const prev = last?.sets[index]?.drops?.[j] || [...(last?.sets || [])].reverse().find((s) => s.drops?.[j])?.drops[j];
+      return Object.fromEntries(fields.map((f) => [f, String((f === "weight" ? above?.[f] || toDisplay(prev?.[f], unit) : prev?.[f] || above?.[f]) || "")]));
+    });
+  const patchSet = (i, change) => patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, ...change(s) } : s)) }));
+  const lastText = (s) => (s ? formatSet({ ...s, drops: undefined }, ex.type, unit).replace(` ${unit} `, " ") : "–");
+  const input = (name, f, value, hint, done, onValue) => (
+    <input key={f} inputMode="decimal" autoComplete="off" aria-label={`${name} ${labelOf(f, ex.type, unit)}`} placeholder={hint} value={value} maxLength={12}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => onValue(e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))}
+      className={`num h-12 w-full min-w-0 rounded-xl text-center text-2xl focus:outline focus:outline-2 ${done ? "bg-transparent focus:outline-onaccent" : "bg-raised placeholder:text-muted/60 focus:outline-accenttext"}`} />
+  );
+  // "Add drop" sits under the set you are on, not under every set.
+  const open = ex.sets.findIndex((s) => !s.done);
+  const dropAt = ex.type === "strength" ? (open >= 0 ? open : ex.sets.length - 1) : -1;
 
   // What to put on the bar for the next set. Shown only for the exercise in progress, and only when plates add up exactly.
   const upNext = active && !editing && findExercise(ex.name)?.equipment === "Barbell" ? ex.sets.findIndex((s) => !s.done) : -1;
@@ -300,28 +359,34 @@ function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch 
           <span>Done</span>
         </div>
         {ex.sets.map((set, i) => {
-          const hints = hintsFor(i);
-          const record = set.done && ex.type === "strength" ? recordKind({ ...set, weight: toKg(set.weight, unit) }, best) : null;
+          const hints = { ...hintsFor(i), drops: dropHintsFor(i) };
+          const record = set.done && ex.type === "strength" ? steps(inKg(set, unit)).map((s) => recordKind(s, best)).find(Boolean) : null;
           return (
-            <div key={set.id} className={`set-grid -mx-1 rounded-xl mb-0.5 px-1 py-1 transition-colors duration-200 ${set.done ? "set-done bg-accent text-onaccent" : ""}`} style={cols}>
+            <div key={set.id} className={`-mx-1 rounded-xl mb-0.5 px-1 py-1 transition-colors duration-200 ${set.done ? "set-done bg-accent text-onaccent" : ""}`}>
+              <div className="set-grid" style={cols}>
               <button className={`num h-12 rounded-xl text-center text-lg ${set.done ? "" : set.warmup ? "text-accenttext" : "text-muted"}`} aria-pressed={Boolean(set.warmup)} aria-label={`Warm-up, set ${i + 1}`}
-                onClick={() => patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, warmup: !s.warmup } : s)) }))}>
+                onClick={() => patchSet(i, (s) => ({ warmup: !s.warmup }))}>
                 {record ? <Trophy size={18} className="mx-auto" role="img" aria-label={record === "weight" ? "Heaviest ever" : "Best estimated max"} /> : set.warmup ? "W" : i + 1}
               </button>
-              <span className={`set-last truncate text-sm ${set.done ? "font-semibold" : "text-muted"}`}>{last?.sets[i] ? formatSet(last.sets[i], ex.type, unit).replace(` ${unit} `, " ") : "–"}</span>
-              {fields.map((f) => (
-                <input key={f} inputMode="decimal" autoComplete="off" aria-label={`Set ${i + 1} ${labelOf(f, ex.type, unit)}`} placeholder={hints[f]} value={set[f]} maxLength={12}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
-                    patch((x) => ({ sets: x.sets.map((s, j) => (j === i ? { ...s, [f]: value } : s)) }));
-                  }}
-                  className={`num h-12 w-full min-w-0 rounded-xl text-center text-2xl focus:outline focus:outline-2 ${set.done ? "bg-transparent focus:outline-onaccent" : "bg-raised placeholder:text-muted/60 focus:outline-accenttext"}`} />
-              ))}
+              <span className={`set-last truncate text-sm ${set.done ? "font-semibold" : "text-muted"}`}>{lastText(last?.sets[i])}</span>
+              {fields.map((f) => input(`Set ${i + 1}`, f, set[f], hints[f], set.done, (value) => patchSet(i, () => ({ [f]: value }))))}
               <button aria-pressed={set.done} aria-label={`Set ${i + 1} done`} onClick={() => onTick(ex, i, hints)}
                 className={`flex h-12 w-12 items-center justify-center rounded-xl transition active:scale-90 ${set.done ? "bg-onaccent text-accent" : "bg-raised text-muted"}`}>
                 <Check size={22} strokeWidth={3} aria-hidden />
               </button>
+              </div>
+              {set.drops?.map((d, j) => (
+                <div key={d.id} className="set-grid mt-1" style={cols}>
+                  <CornerDownRight size={18} className={`mx-auto ${set.done ? "" : "text-muted"}`} role="img" aria-label={`Drop ${j + 1}`} />
+                  <span className={`set-last truncate text-sm ${set.done ? "font-semibold" : "text-muted"}`}>{lastText(last?.sets[i]?.drops?.[j])}</span>
+                  {fields.map((f) => input(`Set ${i + 1} drop ${j + 1}`, f, d[f], hints.drops[j][f], set.done, (value) => patchSet(i, (s) => ({ drops: s.drops.map((x) => (x.id === d.id ? { ...x, [f]: value } : x)) }))))}
+                  {set.done ? <span /> : <button className="flex h-12 w-12 items-center justify-center rounded-xl text-muted" aria-label={`Remove drop ${j + 1} from set ${i + 1}`} onClick={() => patchSet(i, (s) => ({ drops: s.drops.filter((x) => x.id !== d.id) }))}><X size={18} /></button>}
+                </div>
+              ))}
+              {!set.warmup && (i === dropAt || (set.drops?.length > 0 && !set.done)) && (set.drops?.length || 0) < 6 && (
+                <button className={`flex min-h-[44px] items-center gap-1.5 pl-2 text-sm font-bold ${set.done ? "" : "text-accenttext"}`} aria-label={`Add drop to set ${i + 1}`}
+                  onClick={() => patchSet(i, (s) => ({ done: false, drops: [...(s.drops || []), { ...blank(ex.type), id: newId() }] }))}><CornerDownRight size={16} aria-hidden /> Add drop</button>
+              )}
             </div>
           );
         })}
@@ -329,7 +394,8 @@ function ExerciseCard({ ex, entry, unit, editing, active, onTick, onMenu, patch 
 
       {ex.sets.length > 0 && !entry && !editing && <p className="mt-1 pl-1 text-xs text-muted">Tap a set number to mark it as a warm-up.</p>}
       <div className="mt-2 flex gap-2">
-        <button className="btn-soft !min-h-[44px] flex-1 text-sm" onClick={() => patch((x) => ({ sets: [...x.sets, { ...Object.fromEntries(fields.map((f) => [f, ""])), id: newId(), done: false }] }))}><Plus size={18} aria-hidden /> Add set</button>
+        <button className="btn-soft !min-h-[44px] flex-1 whitespace-nowrap !px-3 text-sm" onClick={() => patch((x) => ({ sets: [...x.sets, { ...blank(ex.type), ...(x.sets.at(-1)?.drops?.length ? { drops: x.sets.at(-1).drops.map(() => ({ ...blank(ex.type), id: newId() })) } : {}), id: newId(), done: false }] }))}><Plus size={18} aria-hidden /> Add set</button>
+        {onSuperset && <button className="btn-soft !min-h-[44px] flex-1 whitespace-nowrap !px-3 text-sm" aria-label={`Superset ${ex.name}`} onClick={onSuperset}><Link2 size={18} aria-hidden /> Superset</button>}
         {ex.sets.length > 1 && (
           <button className="btn-soft !min-h-[44px] !px-4 text-sm" aria-label="Remove last set" onClick={() => patch((x) => ({ sets: x.sets.slice(0, -1) }))}><Minus size={18} /></button>
         )}

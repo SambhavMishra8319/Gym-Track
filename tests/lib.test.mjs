@@ -1,3 +1,5 @@
+import * as S from "../src/lib/superset.js";
+import { workoutsToCsv } from "../src/lib/export.js";
 import { restStep } from "../src/lib/rest.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -123,4 +125,47 @@ test("targets are sane and refuse bad input", () => {
   assert.ok(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.calories) < 15);
   assert.equal(calculateTargets({ sex: "male", age: 12, height: 150, weight: 40 }), null);
   assert.ok(calculateTargets({ sex: "female", age: 60, height: 150, weight: 40, activity: "sedentary", goal: "lose fat" }).calories >= 1200);
+});
+
+test("a drop set is one set, with every step counted", () => {
+  const drop = { weight: 17, reps: 15, drops: [{ weight: 15, reps: 10 }, { weight: 10, reps: 6 }] };
+  const w = (date, ...sets) => ({ id: date, date, createdAt: date, exercises: [{ name: "Flat Bench Press", sets }] });
+  const one = w("2026-12-28", drop, drop);
+  const total = T.summarize(one);
+  assert.deepEqual([total.sets, total.reps, total.volume], [2, 62, 2 * (17 * 15 + 150 + 60)]);
+  assert.equal(T.muscleSets([one], "2026-12-01")[0].sets, 2);
+  assert.equal(T.formatSet(drop, "strength", "kg"), "17 kg × 15 → 15 kg × 10 → 10 kg × 6");
+  assert.equal(T.bestOf(T.buildHistory([one]).get("Flat Bench Press")).weight, 17);
+  const record = T.findRecords(w("2026-12-29", { ...drop, weight: 20 }), [one])[0];
+  assert.equal(T.formatSet(record.set, "strength", "kg"), "20 kg × 15");
+  assert.equal(T.summarize(w("2026-12-29", { ...drop, warmup: true })).volume, 0);
+  assert.equal(workoutsToCsv([one]).split("\r\n").length, 7);
+  assert.match(workoutsToCsv([one]), /,1,Drop,15,10,/);
+});
+
+test("supersets: join, order, move, leave", () => {
+  const list = ["A", "B", "C", "D"].map((name) => ({ name, sets: [{}, {}] }));
+  const show = (l) => S.blocksOf(l).map((b) => b.map((e) => e.name).join("")).join(" ");
+  const ac = S.joinSuperset(list, list[0], list[2], "x");
+  assert.equal(show(ac), "AC B D");
+  assert.equal(show(S.moveExercise(ac, ac[2], -1)), "B AC D");
+  assert.equal(show(S.moveExercise(ac, ac[1], 1)), "B AC D");
+  assert.equal(show(S.moveExercise(ac, ac[0], 1)), "CA B D");
+  assert.equal(show(S.leaveSuperset(ac, ac[0])), "A C B D");
+  assert.ok(S.leaveSuperset(ac, ac[0]).every((e) => !("superset" in e)));
+  const three = S.joinSuperset(ac, ac[0], ac[3], "y");
+  assert.equal(show(three), "ACD B");
+  assert.equal(show(S.toggleLink(three, 0, "z")), "A CD B");
+  assert.equal(show(S.toggleLink(three, 2, "z")), "ACDB");
+  assert.equal(show(S.tidy(ac.filter((e) => e.name !== "C"))), "A B D");
+});
+
+test("supersets go round by round and rest after each round", () => {
+  const ex = (name, done, superset) => ({ name, superset, sets: [0, 1].map((i) => ({ done: i < done })) });
+  const list = [ex("A", 1, "x"), ex("B", 0, "x"), ex("C", 0)];
+  assert.deepEqual([S.nextSet(list).ex.name, S.nextSet(list).index], ["B", 0]);
+  assert.equal(S.endsRound(list, list[0], 0), false);
+  assert.equal(S.endsRound(list, list[1], 0), true);
+  assert.equal(S.endsRound(list, list[2], 0), true);
+  assert.equal(S.nextSet([ex("A", 2)]), null);
 });
